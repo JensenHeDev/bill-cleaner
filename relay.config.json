@@ -1,0 +1,26 @@
+{
+  "project": "bill-cleaner",
+  "model": "gpt-6.3-astra",
+  "effort": "xhigh",
+  "warningRounds": 50,
+  "warningTokens": 150000,
+  "checks": [
+    "go vet ./...",
+    "go test -count=1 ./...",
+    "go build ./cmd/bill-cleaner"
+  ],
+  "stages": [
+    {
+      "title": "阶段 1/3：统一流水模型与多源流式解析器",
+      "prompt": "请作为资深 Go 工程师推进 `bill-cleaner` 阶段 1/3（统一流水模型与多源流式解析器）。\n\n【接力与分流规范】\n1. 若收到 `bind` 指令，请先执行以绑定当前会话；严禁压缩上下文或中途切换模型。\n2. 本阶段只聚焦核心模型与解析层，禁止提前扩散到 Web UI；大块独立解析器可拆分为清晰子文件，保持单函数短小、边界测试全覆盖。\n3. 若接到轮数/上下文收尾提醒，立即完成当前最小闭环验证，按规范更新根目录 `HANDOFF.md`（首行 `# bill-cleaner 1/3 DONE|CONTINUE|BLOCKED`，含当前进度、已改文件、验证结果、下一步清单四节），执行全量校验后结束。\n4. 合规红线：所有测试账单必须为脚本/代码生成的纯合成脱敏样本（放于 `testdata/`），严禁出现真实个人流水、真实卡号或密钥，不发起任何外部网络请求。\n\n【本阶段目标】\n1. 建立 `internal/model`：整数分 `AmountCents int64`、`Kind`（expense/income/transfer/refund）、8 个标准分类 `Category`（dining/shopping/transport/housing/entertainment/medical/social/other）、来源与指纹字段。\n2. 建立 `internal/parser`：自动识别 UTF-8 / UTF-8 BOM / GBK 编码并跳过头部说明行，实现 `WeChatParser`、`AlipayParser` 与可配置表头映射的 `GenericBankCSVParser`（容错 `¥`、千分位、多日期格式）。\n3. 补全合成样本 `testdata/` 与边界单元测试，确保 `go vet ./...`、`go test -count=1 ./...`、`go build ./cmd/bill-cleaner` 全部通过并更新 `HANDOFF.md`。"
+    },
+    {
+      "title": "阶段 2/3：去重冲正引擎、规则分类、导出器与 CLI 压测",
+      "prompt": "请继续接力推进 `bill-cleaner` 阶段 2/3（去重冲正引擎、规则分类、导出器与 CLI 压测）。先读取根目录 `HANDOFF.md` 承接阶段 1 成果。\n\n【接力与分流规范】\n1. 若收到 `bind` 指令请先执行；严禁压缩上下文或中途切换模型。\n2. 本阶段聚焦引擎算法、多格式导出、CLI 与 10 万行性能压测，暂不写前端 HTML/CSS。\n3. 接到收尾提醒时立即完成当前闭环，更新 `HANDOFF.md`（首行 `# bill-cleaner 2/3 DONE|CONTINUE|BLOCKED`）并执行全量校验。\n\n【本阶段目标】\n1. 建立 `internal/engine`：内部转账识别（信用卡还款/提现/理财转入转出→transfer）、跨渠道时间窗口（±5 分钟）+ 精确金额去重合并、全额/部分退款冲正配对、YAML/JSON 规则自动分类与置信度评分。\n2. 建立 `internal/exporter`：支持标准 JSON、CSV、Beancount 与兼容 Personal Ledger（幂等 `transaction_id` + 8 个标准分类）的结构化 JSON。\n3. 完善 `cmd/bill-cleaner` CLI（`clean`、`inspect`、`export` 子命令与统计摘要）。\n4. 编写覆盖边界场景的单测与 100,000 条合成流水 Benchmark（`go test -bench=. -benchmem ./...`），完成 `go vet ./...`、`go test -count=1 ./...`、`go build ./cmd/bill-cleaner` 全绿验证并更新 `README.md` 与 `HANDOFF.md`。"
+    },
+    {
+      "title": "阶段 3/3：内嵌本地 Web 复核台与单文件交付",
+      "prompt": "请继续接力推进 `bill-cleaner` 阶段 3/3（内嵌本地 Web 复核台与单文件交付）。先读取根目录 `HANDOFF.md` 承接阶段 2 成果。\n\n【接力与分流规范】\n1. 若收到 `bind` 指令请先执行；严禁压缩上下文或中途切换模型。\n2. 仅聚焦本地复核 UI、HTTP API（绑定 `127.0.0.1`）与最终单文件构建验收；禁止引入重型前端构建链，优先原生 HTML/JS/CSS + `embed.FS`。\n3. 接到收尾提醒时立即收口，更新 `HANDOFF.md`（首行 `# bill-cleaner 3/3 DONE|CONTINUE|BLOCKED`）。\n\n【本阶段目标】\n1. 实现 `bill-cleaner serve`：通过 `embed.FS` 提供纯本地复核 Web 页，仅聚焦展示“疑似重复、低置信度待分类、退款配对”记录，支持一键确认/改分类并导出最终结果或推送至本地 Personal Ledger 幂等接口。\n2. 补充 HTTP API 集成测试与端到端回归测试，确保无真实外部联网。\n3. 清理临时产物，输出 `bill-cleaner.exe` 并验证冷启动与端到端流程，更新 `README.md` 与 `HANDOFF.md` 为 `DONE`。"
+    }
+  ]
+}
