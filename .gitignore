@@ -1,0 +1,25 @@
+# Binaries & build outputs
+*.exe
+*.dll
+*.so
+*.dylib
+dist/
+build/
+tmp/
+
+# Local private bills (never commit real financial data)
+*.csv
+*.xlsx
+*.xls
+*.pdf
+!testdata/**/*.csv
+!testdata/**/*.json
+!examples/**/*.csv
+!examples/**/*.json
+
+# IDE & OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.env
