@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>导入账单 · Bill Cleaner</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%230f766e'/%3E%3Crect x='16' y='13' width='30' height='38' rx='4' fill='%23fff'/%3E%3Crect x='21' y='21' width='20' height='3.5' rx='1.75' fill='%230f766e'/%3E%3Crect x='21' y='29' width='16' height='3.5' rx='1.75' fill='%2394a3b8'/%3E%3Crect x='21' y='37' width='12' height='3.5' rx='1.75' fill='%2394a3b8'/%3E%3Ccircle cx='46' cy='46' r='10' fill='%23f59e0b' stroke='%230f766e' stroke-width='2.5'/%3E%3Cpath d='M41.5 46l3 3 6-6' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/home.css">
+  <script defer src="/desktop.js"></script>
+  <script defer src="/home.js"></script>
+</head>
+<body>
+  <header>
+    <div class="frame bar">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 25V6h16v19l-4-2-4 2-4-2zM12 11h8m-8 5 3 3 5-5"/></svg>
+        Bill Cleaner
+      </div>
+      <span class="local">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-6"/></svg>仅本机访问
+      </span>
+      <button id="exit">退出</button>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="heading">
+      <div>
+        <h1>导入账单</h1>
+        <p id="summary">把微信、支付宝、银行卡和平台订单放在一起，按卡尾和金额核对每笔收支。</p>
+      </div>
+    </div>
+    <noscript>请启用 JavaScript 以导入账单。</noscript>
+    <div class="import-layout">
+      <section class="upload" aria-label="选择账单">
+        <input id="files" type="file" multiple hidden>
+        <button id="drop" aria-describedby="limits">
+          <svg aria-hidden="true" class="sheets" viewBox="0 0 156 112" aria-hidden="true">
+            <g transform="rotate(-13 64 66)">
+              <rect x="24" y="16" width="71" height="88" rx="9" fill="#ebf9f2" stroke="#9ed6bc"/>
+              <path d="M37 60h43M37 71h43M37 82h43M51 51v40M67 51v40" stroke="#93d4b4"/>
+              <rect x="15" y="27" width="47" height="21" rx="5" fill="#11815e"/>
+              <text x="38" y="42" fill="white">XLSX</text>
+            </g>
+            <g transform="rotate(9 103 51)">
+              <rect x="65" y="8" width="69" height="90" rx="9" fill="#fff" stroke="#94b3f6"/>
+              <path d="M78 51h42M78 62h42M78 73h26" stroke="#98b8fa" stroke-width="4"/>
+              <rect x="56" y="19" width="46" height="22" rx="5" fill="#245cd7"/>
+              <text x="79" y="34" fill="white">CSV</text>
+            </g>
+            <circle cx="121" cy="86" r="17" fill="#245cd7" stroke="#fff" stroke-width="3"/>
+            <path d="M114 86h14m-7-7v14" stroke="#fff" stroke-width="2.5"/>
+          </svg>
+          <strong>拖入账单文件</strong>
+          <span id="limits">自动识别 Excel、CSV、PDF、图片、JSON 等<br>每批最多 32 个文件，合计 64 MiB</span>
+          <span class="choose">选择文件</span>
+        </button>
+        <div id="selection" hidden>
+          <div class="selection-head"><h2 id="count"></h2><button id="clear">清空</button></div>
+          <p class="account-help">每个文件可填一个账户简称（最多 32 字）。留空按账单或文件名中的 [账户标签] 识别，保留支付方式和卡尾。</p>
+          <ul id="list" aria-label="已选文件"></ul>
+        </div>
+        <p id="problem" role="alert" tabindex="-1" hidden></p>
+        <div class="actions">
+          <span id="hint" role="status">原始文件保持不变</span>
+          <button id="clean" class="primary" disabled>开始清洗
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+          </button>
+        </div>
+      </section>
+      <aside>
+        <section class="recent">
+          <div class="history-head">
+            <h2>本地报告</h2>
+            <button id="clear-history" aria-haspopup="dialog" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+              清空账单
+            </button>
+          </div>
+          <p id="history-status" role="status" tabindex="-1" hidden></p>
+          <p id="history-note">正在读取…</p>
+          <div id="history"></div>
+          <button id="more" hidden>显示更多</button>
+        </section>
+        <div class="tip">
+          <h2>哪些文件可以导入？</h2>
+          <p>支持 Excel、ODS、分隔文本、PDF、图片、HTML 和 Word 表格、JSON、OFX、QIF 及 ZIP 账单包。</p>
+          <p>表格需有日期和金额，或分开的支出、收入列。图片和扫描件可用 Windows 本机识别，核对后再导入。</p>
+        </div>
+        <div class="tip">
+          <h2>清洗后怎么做？</h2>
+          <p>从交易详情对照相近金额和原单号。互转名单会推荐有往来的对象，确认后才修改账单。</p>
+          <p>可按时间段或全量导出 CSV、XLSX、JSON、Beancount 或 Personal Ledger JSON。</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <dialog id="clear-history-dialog" aria-labelledby="clear-history-title" aria-describedby="clear-history-scope clear-history-keep">
+    <div class="receipt">
+      <h2 id="clear-history-title">清空全部本地账单？</h2>
+      <p id="clear-history-scope"></p>
+      <p id="clear-history-keep">原始账单、已导出文件、互转名单和整理规则都会保留。</p>
+      <div class="actions">
+        <button id="cancel-clear-history" autofocus>取消</button>
+        <button id="confirm-clear-history">确认清空</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="card-check" aria-labelledby="card-title" aria-describedby="card-status">
+    <div class="receipt">
+      <h2 id="card-title">核对信用卡明细</h2>
+      <p id="card-status"></p>
+      <div class="scan-panes">
+        <div>
+          <div id="card-page" tabindex="0" aria-label="当前账单页"></div>
+          <details><summary>查看本页文字</summary><pre id="card-text"></pre></details>
+        </div>
+        <div>
+          <p id="card-format">请对照原页补齐交易日、记账日、卡号末四位、交易类型和金额。若这一行是汇总或说明，请勾选忽略。</p>
+          <p id="card-example">填写示例<br>250301 250302 0007 网上消费 示例商户 9.60/CNY-9.60/CNY</p>
+          <div id="card-issues"></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="card-cancel">取消导入</button>
+        <button id="card-continue" class="primary">已核对，继续</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="image-check" aria-labelledby="scan-title">
+    <div class="receipt">
+      <h2 id="scan-title">核对识别结果</h2>
+      <p id="scan-status" role="status"></p>
+      <div class="scan-panes">
+        <div>
+          <div id="original" tabindex="0" aria-label="原始账单图像"></div>
+          <details><summary>查看识别原文</summary><pre id="recognized"></pre></details>
+        </div>
+        <div>
+          <label for="scan-source">账单来源</label>
+          <select id="scan-source"><option value="bank">银行</option><option value="wechat">微信支付</option><option value="alipay">支付宝</option></select>
+          <p>请逐笔核对日期、金额和收支方向，补上漏识别的交易。只录入人民币，金额单位为元。</p>
+          <div id="scan-rows"></div>
+          <button id="add-row">＋ 添加交易</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="scan-cancel">取消</button>
+        <button id="scan-confirm" class="primary">已核对，继续</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="pdf-password" aria-labelledby="pdf-title">
+    <div class="receipt">
+      <h2 id="pdf-title">打开账单 PDF</h2>
+      <p id="password-prompt"></p>
+      <label for="pdf-key">文件打开密码</label>
+      <input id="pdf-key" type="password" autocomplete="off" aria-describedby="password-prompt">
+      <p>密码仅供本页解读文件，不保存、不上传。</p>
+      <div class="actions">
+        <button id="pdf-cancel">取消</button>
+        <button id="pdf-read" class="primary">打开文件</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

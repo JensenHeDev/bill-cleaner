@@ -1,0 +1,107 @@
+#pdf-key { width: 100%; border: 1px solid #a9b8cb; border-radius: 8px; min-height: 44px; font: inherit; padding: 8px; margin-block: 6px }
+#pdf-password p { color: var(--muted); font-size: .9rem; margin-block: 10px }
+#pdf-password button { width: auto; min-width: 100px }
+#card-issues { max-height: 43vh; overflow-y: auto }
+#card-issues fieldset { min-width: 0; border: 1px solid var(--line); padding: 8px 12px; border-radius: 9px; margin: 8px 0 }
+#card-issues textarea { display: block; width: 100%; resize: vertical; min-height: 80px; border: 1px solid #91a5bd; font: inherit; padding: 8px; border-radius: 6px }
+#card-issues label { display: flex; min-height: 44px; align-items: center; gap: 8px; cursor: pointer }
+#card-issues input { width: 18px; height: 18px }
+#card-example { padding: 8px 12px; background: var(--tint); border-radius: 6px }
+#card-page { max-height: 56vh; overflow: auto; border: 1px solid var(--line) }
+#card-page canvas { display: block; width: 100%; min-width: 640px }
+#card-text { max-height: 24vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere }
+#card-check, #image-check { width: min(96%, 1240px); max-height: 94dvh; overflow-y: auto }
+#card-check p, #card-check summary, #image-check p, #image-check summary { color: var(--muted); font-size: .9rem; margin: 10px 0 }
+.scan-panes { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start }
+.scan-panes > div { min-width: 0 }
+#original { max-height: 56vh; overflow: auto; border: 1px solid var(--line) }
+#original canvas { display: block; width: 100%; min-width: 460px }
+#recognized { white-space: pre-wrap; max-height: 14em; overflow: auto }
+#scan-rows { max-height: 42vh; overflow: auto }
+#scan-rows fieldset { min-width: 0; display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; padding: 10px; gap: 8px }
+#image-check label, #image-check legend { font-size: .85rem; min-width: 0 }
+#image-check input, #image-check select { min-width: 0; min-height: 44px; font: inherit; padding: 7px; border: 1px solid #a9b8cb; border-radius: 7px; background: var(--paper); color: var(--ink) }
+#scan-rows input, #scan-rows select { display: block; width: 100% }
+#scan-source { margin-left: 12px }
+#add-row, #scan-rows button { color: var(--blue) }
+#card-check .actions button, #image-check .actions button { width: auto; padding-inline: 18px }
+@media (max-width: 880px) {
+  .scan-panes { grid-template-columns: 1fr; gap: 8px }
+  #card-page, #original { max-height: 27vh }
+  #card-check .receipt { padding: 12px }
+  #scan-rows { max-height: 38vh }
+  #image-check .receipt { padding: 12px }
+}
+.import-layout { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(280px, 1fr); gap: 24px; align-items: start; padding-bottom: 42px }
+.upload { padding: 24px; min-width: 0 }
+#drop { width: 100%; min-height: 352px; flex-direction: column; gap: 9px; background: #f7faff; border: 2px dashed #adc3e8; border-radius: 12px; padding: 32px 16px }
+#drop:hover, #drop.drag { border-color: var(--blue); background: var(--tint) }
+#drop.drag { box-shadow: inset 0 0 0 4px #245cd718 }
+#drop strong { font-size: 1.27rem; margin-top: 8px }
+#drop .sheets { width: 144px; height: 105px; stroke: none; stroke-width: 1.6 }
+.sheets text { font: 700 12px "Segoe UI", sans-serif; text-anchor: middle }
+#limits, #hint, .recent p, .tip p, .size { font-weight: 400; color: var(--muted); font-size: .88rem; line-height: 1.75 }
+.choose { border: 1px solid #adc3e8; color: var(--blue); border-radius: 8px; padding: 10px 26px; background: var(--paper); margin-top: 12px }
+#drop:hover .choose { border-color: var(--blue) }
+.upload:has(#selection:not([hidden])) #drop { min-height: 100px; padding: 18px }
+.upload:has(#selection:not([hidden])) .sheets { display: none }
+.upload:has(#selection:not([hidden])) #drop strong { font-size: 1rem; margin: 0 }
+.upload:has(#selection:not([hidden])) .choose { margin-top: 0; padding: 4px 14px }
+.selection-head, .actions, #list li { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+.selection-head { margin: 14px 0 2px }
+.selection-head h2 { font-size: .94rem }
+#clear, #more { color: var(--blue); font-size: .87rem }
+#list { list-style: none; max-height: 290px; overflow-y: auto; margin: 0; padding: 0 }
+#list li { border-top: 1px solid var(--line); padding-block: 6px; font-size: .9rem }
+#list li > span:first-child { color: var(--blue); background: var(--tint); border-radius: 5px; width: 48px; flex: none; padding: 5px 0; font-weight: 650; font-size: .75rem; text-align: center }
+#list li > span.format-pdf { color: #9c3923; background: #ffede7 }
+#list li > span:is(.format-xls, .format-xlsx, .format-xlsm, .format-ods) { background: var(--mint); color: var(--green) }
+.name { min-width: 0; margin-right: auto; overflow-wrap: anywhere }
+.size { white-space: nowrap; font-size: .8rem }
+.account-help { margin: 8px 0; color: var(--muted); font-size: .87rem; line-height: 1.6 }
+#list .file-account { min-width: 0; width: 10em; flex: 0 1 10em; padding: 9px; border: 1px solid var(--line); border-radius: 6px; background: white; color: inherit; font: inherit }
+@media (max-width: 600px) {
+  #list li { flex-wrap: wrap }
+  #list .name { flex: 1 }
+  #list .file-account { order: 2; flex-basis: 100% }
+}
+#list button { width: 44px; font-size: 1.2rem; color: var(--muted) }
+#problem { padding: 12px 14px; border-radius: 8px; margin-top: 14px; font-size: .92rem; background: var(--cream); color: var(--amber) }
+.actions { padding-top: 22px }
+#clean { width: auto; min-width: 154px; padding-inline: 22px; flex: none }
+#clean:disabled { background: var(--blue) }
+.recent, .tip { padding: 22px 24px }
+.recent p, .tip p { margin-top: 10px }
+.tip h2 { font-size: .96rem }
+.history-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; margin-top: -6px }
+#clear-history { color: var(--red); font-size: .85rem; padding-inline: 8px; margin-right: -8px; gap: 5px }
+#clear-history svg { width: 16px; height: 16px }
+#clear-history:disabled { color: var(--muted) }
+#clear-history:hover:not(:disabled) { background: #fff1f1 }
+#history-status { padding: 10px 12px; border-radius: 8px; background: var(--mint); color: var(--green); overflow-wrap: anywhere }
+#history-status.failure { background: var(--cream); color: var(--amber) }
+#clear-history-dialog p { margin-top: 12px; font-size: .94rem }
+#clear-history-keep { color: var(--muted) }
+#clear-history-dialog .actions { gap: 12px; flex-wrap: wrap }
+#clear-history-dialog button { flex: 1 1 100px }
+#cancel-clear-history { border: 1px solid #a9b8cb }
+#confirm-clear-history { color: white; background: var(--red) }
+#confirm-clear-history:hover { background: #902626 }
+#history button { width: 100%; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line); border-radius: 0; gap: 12px }
+#history button:last-child { border-bottom: 0 }
+#history button span { margin-left: auto; color: var(--blue); font-size: .83rem }
+#history time { font-size: .87rem; font-weight: 500 }
+@media (max-width: 880px) {
+  .import-layout { grid-template-columns: 1fr; gap: 16px }
+  #drop { min-height: 280px; padding-block: 20px }
+}
+@media (max-width: 580px) {
+  .upload, .recent, .tip { padding: 16px }
+  #clean { min-width: auto; padding-inline: 16px }
+  #list li { gap: 6px }
+  .size { font-size: .72rem }
+  #hint { font-size: .8rem; overflow-wrap: anywhere }
+  .actions { flex-wrap: wrap }
+  #clean { margin-left: auto }
+  #drop .sheets { width: 116px; height: 86px }
+}

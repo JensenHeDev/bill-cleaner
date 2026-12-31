@@ -1,0 +1,6 @@
+# Keep gofmt and byte-level encoding fixtures reproducible on Windows.
+*.go text eol=lf
+*.py text eol=lf
+internal/parser/gbk.bin binary
+internal/review/web/pdfjs/** -text
+*.bcmap binary

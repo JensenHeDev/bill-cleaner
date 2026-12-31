@@ -1,0 +1,3 @@
+# Preserve byte-for-byte fixture encodings and deterministic ZIP archives.
+*.csv -text
+*.xlsx binary

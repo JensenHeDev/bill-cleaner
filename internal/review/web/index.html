@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>消费分析与复核 · Bill Cleaner</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%230f766e'/%3E%3Crect x='16' y='13' width='30' height='38' rx='4' fill='%23fff'/%3E%3Crect x='21' y='21' width='20' height='3.5' rx='1.75' fill='%230f766e'/%3E%3Crect x='21' y='29' width='16' height='3.5' rx='1.75' fill='%2394a3b8'/%3E%3Crect x='21' y='37' width='12' height='3.5' rx='1.75' fill='%2394a3b8'/%3E%3Ccircle cx='46' cy='46' r='10' fill='%23f59e0b' stroke='%230f766e' stroke-width='2.5'/%3E%3Cpath d='M41.5 46l3 3 6-6' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/desktop.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script src="/transfers.js" defer></script>
+  <script src="/settlements.js" defer></script>
+  <script src="/audit.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  </svg>
+  <header>
+    <div class="frame bar">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 25V6h16v19l-4-2-4 2-4-2zM12 11h8m-8 5 3 3 5-5"/></svg>
+        Bill Cleaner
+      </div>
+      <span class="local"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5z"/><use href="#check" x="3" y="2" width="18" height="18"/></svg>仅本机访问</span>
+      <a id="start-over" href="/" hidden>导入新账单</a>
+      <button id="export" disabled><svg aria-hidden="true"><use href="#icon-download"/></svg>导出结果</button>
+      <button id="exit" hidden>退出</button>
+    </div>
+  </header>
+
+  <main class="frame">
+    <div class="heading">
+      <div>
+        <h1>消费分析与复核</h1>
+        <p id="summary">正在读取本地报告…</p>
+      </div>
+      <div class="progress" hidden>
+        <div>区间复核进度 <strong id="fraction"></strong></div>
+        <progress id="review-progress" aria-label="区间复核进度"></progress>
+      </div>
+    </div>
+    <noscript>请启用 JavaScript 以使用复核台。</noscript>
+    <div id="error" role="alert" hidden>
+      <span></span><button id="reload">重新读取</button>
+    </div>
+    <section id="period" aria-label="时间段与消费汇总" hidden>
+      <fieldset id="period-controls" aria-label="筛选时间段">
+        <div class="presets" role="group" aria-label="以最晚交易日为准">
+          <button data-months="0" aria-pressed="true">全部</button>
+          <button data-months="1">近 1 个月</button>
+          <button data-months="3">近 3 个月</button>
+          <button data-months="6">近 6 个月</button>
+        </div>
+        <div class="dates">
+          <label>开始日期<input type="date" id="from" aria-describedby="date-error"></label>
+          <label>结束日期<input type="date" id="to" aria-describedby="date-error"></label>
+        </div>
+      </fieldset>
+      <p id="date-error" role="alert" hidden></p>
+      <div id="dashboard">
+        <div class="period-title">
+          <h2>区间消费</h2>
+          <p id="period-caption" role="status"></p>
+          <button id="open-lists" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18l-4-4M21 17H3l4 4"/></svg>
+            互转名单 / 抵消规则
+          </button>
+        </div>
+        <div class="audit-tools">
+          <button id="open-settlements" aria-haspopup="dialog">可抵消 · 商户组合</button>
+          <button id="open-rules" aria-haspopup="dialog">整理规则</button>
+          <button id="rerun" aria-haspopup="dialog">重跑规则和名单</button>
+          <span id="audit-result" role="status"></span>
+        </div>
+        <dl class="metrics">
+          <div><dt>区间净结余 <span id="deficit" hidden>收不抵支</span></dt><dd id="net_balance"></dd></div>
+          <div><dt>净消费</dt><dd id="net_expense"></dd></div>
+          <div><dt>总支出</dt><dd id="expense"></dd></div>
+          <div><dt>退款</dt><dd id="refund"></dd></div>
+          <div><dt>总收入</dt><dd id="income"></dd></div>
+          <div><dt>内部转账</dt><dd id="transfer"></dd></div>
+        </dl>
+        <div id="breakdown">
+          <h3>分类净消费 <span>支出减退款，点击查看该分类全部明细</span></h3>
+          <ul id="category-list"></ul>
+          <p id="no-spending" hidden>所选时间段内没有支出或退款。</p>
+        </div>
+      </div>
+    </section>
+    <div class="workspace" hidden>
+      <section id="queue" aria-label="交易明细">
+        <div class="filters" role="group" aria-label="明细视图">
+          <button data-view="large">大额消费</button>
+          <button data-view="pending" aria-pressed="true">待复核 <span id="pending-count"></span></button>
+          <button data-view="offsettable">可抵消 <span id="offset-count"></span></button>
+          <button data-view="all_valid">全部明细</button>
+        </div>
+        <div id="comparison" hidden>
+          <span id="compare-label"></span>
+          <button id="restore-view">返回原列表</button>
+        </div>
+        <div class="tools">
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
+            <input type="search" id="search" aria-label="搜索对方、说明、单号、账户、备注或标签" placeholder="搜索交易、备注或标签" autocomplete="off" maxlength="200">
+          </label>
+          <select id="kind" aria-label="收支类型">
+            <option value="">全部收支</option>
+            <option value="expense">支出</option>
+            <option value="income">收入</option>
+            <option value="transfer">内部转账</option>
+            <option value="refund">退款</option>
+          </select>
+          <select id="sort" aria-label="排序方式">
+            <option value="time_desc" selected>时间从新到旧</option>
+            <option value="closest" hidden>金额最接近</option>
+            <option value="amount_desc">金额从高到低</option>
+            <option value="amount_asc">金额从低到高</option>
+          </select>
+        </div>
+        <div class="choices" id="thresholds" role="group" aria-label="最低消费金额" hidden>
+          <button data-min="300">≥ ¥300</button>
+          <button data-min="500">≥ ¥500</button>
+          <button data-min="1000">≥ ¥1000</button>
+          <button data-min="3000">≥ ¥3000</button>
+        </div>
+        <div class="choices" id="reasons" role="group" aria-label="按复核原因筛选">
+          <button data-reason="">全部 <span></span></button>
+          <button data-reason="duplicate">疑似重复 <span></span></button>
+          <button data-reason="low_confidence">低置信度 <span></span></button>
+          <button data-reason="refund">退款 <span></span></button>
+        </div>
+        <div id="duplicate-scope" hidden>
+          <label><input type="checkbox" id="include-reviewed"> 显示已复核的重复记录</label>
+        </div>
+        <div class="subtotal">
+          <div role="status">
+            <strong id="match-summary"></strong>
+            <p id="match-note"></p>
+          </div>
+          <button id="clear" hidden>清除筛选</button>
+        </div>
+        <p id="notice" role="status" hidden></p>
+        <div id="selection" hidden>
+          <span id="selected-count" role="status"></span>
+          <button id="transfer-selected">转内部转账</button>
+          <button id="refund-selected">收入转退款</button>
+        </div>
+        <div id="rows"></div>
+        <div id="empty" hidden>
+          <svg aria-hidden="true"><use href="#check"/></svg>
+          <h2></h2><p></p>
+        </div>
+        <nav aria-label="列表翻页" hidden>
+          <button id="prev" aria-label="上一页"><svg class="back" aria-hidden="true"><use href="#arrow"/></svg></button>
+          <span></span>
+          <button id="next" aria-label="下一页"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </nav>
+      </section>
+
+      <section id="detail" aria-label="交易详情" tabindex="-1" hidden>
+        <div class="detail-title">
+          <button id="back" aria-label="返回列表"><svg class="back" aria-hidden="true"><use href="#arrow"/></svg></button>
+          <h2>交易详情</h2><span id="disposition"></span>
+        </div>
+        <div class="receipt">
+          <p id="merchant"></p>
+          <strong id="amount"></strong>
+          <dl>
+            <dt>账单来源</dt><dd id="source"></dd>
+            <dt hidden>来源文件</dt><dd hidden id="statement"></dd>
+            <dt>交易时间</dt><dd id="time"></dd>
+            <dt>支付账户 / 卡号</dt><dd id="account"></dd>
+            <dt>交易单号 / 流水号</dt><dd id="reference"></dd>
+            <dt hidden>商户单号</dt><dd hidden id="merchant-reference"></dd>
+            <dt hidden>原交易单号</dt><dd hidden id="original-reference"></dd>
+            <dt hidden>交易场所</dt><dd hidden id="venue"></dd>
+            <dt>商户 / 对方</dt><dd id="counterparty"></dd>
+            <dt>交易说明</dt><dd id="description"></dd>
+            <dt hidden>原始分类与方向</dt><dd hidden id="initial"></dd>
+            <dt>分类依据</dt><dd id="confidence"></dd>
+          </dl>
+          <div id="linked" role="status" hidden></div>
+          <div class="trace-actions">
+            <button id="compare">同日及近额对照</button>
+            <button id="add-party" aria-haspopup="dialog">加入互转名单</button>
+          </div>
+          <button id="single-transfer" hidden>仅此笔转内部转账</button>
+          <button id="correct-copy" aria-haspopup="dialog" hidden></button>
+          <div id="offset-detail" hidden>
+            <strong id="offset-title"></strong>
+            <strong id="offset-peer"></strong>
+            <p id="offset-time"></p>
+            <p id="offset-hint"></p>
+            <div class="actions">
+              <button id="transfer-pair">两笔转内部转账</button>
+              <button id="refund-income">收入转退款</button>
+            </div>
+          </div>
+          <div id="explanation"></div>
+          <p id="audit-state"></p>
+          <div class="edit-fields">
+            <label>交易分类<select id="category"></select></label>
+            <label>收支类型<select id="edit-kind"></select></label>
+          </div>
+          <div class="annotation">
+            <label for="note">个人备注</label>
+            <textarea id="note" rows="2" maxlength="1000" placeholder="补充用途或核对结果" autocomplete="off"></textarea>
+            <label for="tags">自定义标签</label>
+            <input id="tags" placeholder="用逗号分隔，如 AI 会员、软件订阅" maxlength="1000" autocomplete="off">
+            <div id="tag-preview" aria-live="polite"></div>
+          </div>
+          <button id="make-rule">将当前分类和方向存为永久规则</button>
+          <p id="rule-saved" role="status"></p>
+          <div class="actions">
+            <button id="reset-edits" hidden>撤销选择</button>
+            <button id="save-only" hidden>仅保存修改</button>
+            <button id="confirm" class="primary"><svg aria-hidden="true"><use href="#check"/></svg><span>确认此笔</span></button>
+          </div>
+          <button id="batch" hidden></button>
+          <p id="status" role="status"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <template id="row">
+    <button class="row">
+      <span class="avatar" aria-hidden="true"></span>
+      <span class="identity"><strong></strong><small></small><small class="origin"></small><small class="distance" hidden></small></span>
+      <span class="value"><strong></strong><span class="tags"></span></span>
+      <svg aria-hidden="true"><use href="#arrow"/></svg>
+    </button>
+  </template>
+
+  <dialog id="rules-dialog" aria-labelledby="rules-title">
+    <div class="detail-title">
+      <h2 id="rules-title">本机整理规则</h2>
+      <button id="close-rules" aria-label="关闭规则"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <div class="receipt">
+      <p class="list-note">从上到下只执行第一条匹配规则，再按互转名单全名匹配其余收支。规则保存后用于新导入的账单，当前报告需点击重跑。</p>
+      <div id="rule-editor">
+        <label>匹配方式<select id="rule-field">
+          <option value="exact">对方全名</option><option value="merchant">对方包含</option>
+          <option value="description">摘要包含</option><option value="both">对方或摘要包含</option>
+        </select></label>
+        <label>关键词<input id="rule-word" maxlength="128" autocomplete="off" placeholder="输入匹配内容"></label>
+        <label>仅匹配原方向<select id="rule-from"></select></label>
+        <label>交易分类<select id="rule-category"></select></label>
+        <label>收支类型<select id="rule-kind"></select></label>
+      </div>
+      <div class="actions"><button id="rule-cancel" hidden>取消编辑</button><button class="primary" id="rule-save">添加并保存</button></div>
+      <p id="rule-status" role="status"></p>
+      <ol id="rule-list"></ol>
+      <button id="rule-run" class="primary">重跑当前报告</button>
+    </div>
+  </dialog>
+
+  <dialog id="lists-dialog" aria-labelledby="lists-title">
+    <div class="detail-title">
+      <h2 id="lists-title">互转名单 / 抵消规则</h2>
+      <button id="close-lists" aria-label="关闭互转名单"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <div class="receipt">
+      <p class="list-note">可从本批报告中选取，也可输入后按回车添加，支持整列粘贴。名单仅保存在本机。</p>
+      <div id="list-editor">
+        <section class="suggest-block" aria-label="往来建议">
+          <div class="suggest-heading"><strong>可能的互转对象</strong><span>按双向往来和转账说明推荐，请核实身份</span></div>
+          <div id="suggestions"></div>
+        </section>
+        <div class="list-fields">
+          <div><label for="self-names">本人姓名 / 账户别名</label>
+            <div class="name-input"><input id="self-names" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="输入别名" autofocus><button id="add-self" aria-label="添加本人别名">添加</button></div>
+            <div id="self-tags" class="name-tags"></div>
+          </div>
+          <div><label for="contact-names">互转联系人</label>
+            <div class="name-input"><input id="contact-names" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="输入联系人"><button id="add-contact" aria-label="添加联系人">添加</button></div>
+            <div id="contact-tags" class="name-tags"></div>
+          </div>
+        </div>
+        <section class="merchant-settings">
+          <label for="merchant-names">个人经营商户 / 收款主体别名</label>
+          <p class="list-note">每行一个全名，或填写「店名|提现关键词|商户号或备注标识」。例如 合成店|商户提现|M001。仅为本批和今后的报告提示候选，单独保存在本机。清空后保存可停用。下方互转预览及应用仅针对本人和联系人。</p>
+          <textarea rows="3" id="merchant-names" autocomplete="off" placeholder="输入具体店名或收款主体"></textarea>
+          <button id="preview-merchants" aria-haspopup="dialog">预览商户命中</button>
+          <button id="save-merchants">保存商户名单</button>
+          <span id="merchant-status" role="status"></span>
+        </section>
+        <label class="match-mode"><input id="match-more" type="checkbox"> 扩大匹配到对方或摘要包含名称的交易</label>
+      </div>
+      <label for="list-scope">预览及应用范围</label>
+      <select id="list-scope">
+        <option value="both">本人和联系人</option>
+        <option value="self">仅本人</option>
+        <option value="contacts">仅联系人</option>
+      </select>
+      <p class="list-note">默认按对方全名匹配整份报告，含日期区间外的记录。跳过退款和已排除项。仅待处理的收支会改为内部转账。</p>
+      <div id="preview" role="status"></div>
+      <p id="preview-sum" class="list-note"></p>
+      <div id="preview-detail" hidden>
+        <ul id="preview-rows" aria-label="名单匹配明细" tabindex="0"></ul>
+        <div id="preview-pages" hidden>
+          <button id="preview-prev">上一页</button><span></span><button id="preview-next">下一页</button>
+        </div>
+      </div>
+      <p id="lists-status" role="status"></p>
+      <div class="actions">
+        <button id="save-lists">仅保存名单</button>
+        <button id="apply-lists" class="primary" disabled>应用互转名单</button>
+      </div>
+      <details>
+        <summary>「可抵消」如何识别收支？</summary>
+        <p class="list-note">在当前区间内查找相隔不超过 14 天、金额相差不超过 1 分的收支，或同一交易对方的双向往来。每笔展示一个候选，多笔可能对应同一笔。请逐笔核实后再抵消。</p>
+      </details>
+    </div>
+  </dialog>
+
+  <dialog id="settlements-dialog" aria-labelledby="settlements-title">
+    <div class="detail-title">
+      <h2 id="settlements-title">立减金/商户差额候选</h2>
+      <button id="close-settlements" aria-label="关闭商户组合" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <div class="receipt">
+      <p id="settlements-status" role="status"></p>
+      <div id="settlements-results" hidden>
+        <div id="settlements-pages" hidden>
+          <button id="settlements-prev">上一页</button>
+          <span id="settlements-page"></span>
+          <button id="settlements-next">下一页</button>
+        </div>
+        <label for="settlements-choice">选择一组核对</label>
+        <select id="settlements-choice"></select>
+        <div aria-live="polite">
+          <strong id="settlements-total"></strong>
+          <p id="settlements-conflict">有多解。其他组合共用本组流水，只能确认其中一组。</p>
+          <p id="settlements-evidence"></p>
+          <ol id="settlements-legs"></ol>
+          <p id="settlements-effect"></p>
+        </div>
+        <div id="settlements-actions">
+          <label class="match-mode"><input type="checkbox" id="settlements-checked"> 我已核对整组流水、账户和差额</label>
+          <button class="primary" id="settlements-confirm" disabled>确认抵消</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="batch-dialog" aria-labelledby="batch-title" aria-describedby="batch-summary batch-note">
+    <div class="detail-title">
+      <h2 id="batch-title">应用到同商户</h2>
+      <button id="cancel-batch" aria-label="取消批量修改" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <div class="receipt">
+      <p id="batch-summary"></p>
+      <p class="export-note" id="batch-note"></p>
+      <button id="apply-batch" class="primary"></button>
+    </div>
+  </dialog>
+
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <div class="detail-title">
+      <h2 id="export-title">导出结果</h2>
+      <button id="cancel" aria-label="关闭"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <div class="receipt">
+      <label for="export-range">导出范围</label>
+      <select id="export-range">
+        <option value="period">仅导出当前时间段</option>
+        <option value="all">导出全部有效交易</option>
+      </select>
+      <p id="scope" role="status"></p>
+      <p class="export-note">包含未确认的有效交易，以及账户、单号等原始信息。仅按日期导出，列表筛选和排序不影响结果。</p>
+      <label for="format">文件格式</label>
+      <select id="format">
+        <option value="ledger">Personal Ledger JSON</option>
+        <option value="json">标准 JSON</option>
+        <option value="csv">CSV</option>
+        <option value="xlsx">Excel 工作簿（XLSX）</option>
+        <option value="beancount">Beancount</option>
+      </select>
+      <a class="primary" id="download" download><svg aria-hidden="true"><use href="#icon-download"/></svg>下载到本机</a>
+    </div>
+  </dialog>
+</body>
+</html>

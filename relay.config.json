@@ -2,25 +2,24 @@
   "project": "bill-cleaner",
   "model": "gpt-6.3-astra",
   "effort": "xhigh",
-  "warningRounds": 50,
+  "warningRounds": 53,
   "warningTokens": 150000,
+  "maxAttemptsPerStage": 5,
   "checks": [
-    "go vet ./...",
-    "go test -count=1 ./...",
-    "go build ./cmd/bill-cleaner"
+    "pwsh -NoProfile -NonInteractive -File scripts/relay-gate.ps1"
   ],
   "stages": [
     {
-      "title": "阶段 1/3：统一流水模型与多源流式解析器",
-      "prompt": "请作为资深 Go 工程师推进 `bill-cleaner` 阶段 1/3（统一流水模型与多源流式解析器）。\n\n【接力与分流规范】\n1. 若收到 `bind` 指令，请先执行以绑定当前会话；严禁压缩上下文或中途切换模型。\n2. 本阶段只聚焦核心模型与解析层，禁止提前扩散到 Web UI；大块独立解析器可拆分为清晰子文件，保持单函数短小、边界测试全覆盖。\n3. 若接到轮数/上下文收尾提醒，立即完成当前最小闭环验证，按规范更新根目录 `HANDOFF.md`（首行 `# bill-cleaner 1/3 DONE|CONTINUE|BLOCKED`，含当前进度、已改文件、验证结果、下一步清单四节），执行全量校验后结束。\n4. 合规红线：所有测试账单必须为脚本/代码生成的纯合成脱敏样本（放于 `testdata/`），严禁出现真实个人流水、真实卡号或密钥，不发起任何外部网络请求。\n\n【本阶段目标】\n1. 建立 `internal/model`：整数分 `AmountCents int64`、`Kind`（expense/income/transfer/refund）、8 个标准分类 `Category`（dining/shopping/transport/housing/entertainment/medical/social/other）、来源与指纹字段。\n2. 建立 `internal/parser`：自动识别 UTF-8 / UTF-8 BOM / GBK 编码并跳过头部说明行，实现 `WeChatParser`、`AlipayParser` 与可配置表头映射的 `GenericBankCSVParser`（容错 `¥`、千分位、多日期格式）。\n3. 补全合成样本 `testdata/` 与边界单元测试，确保 `go vet ./...`、`go test -count=1 ./...`、`go build ./cmd/bill-cleaner` 全部通过并更新 `HANDOFF.md`。"
+      "title": "项目阶段 2/3 增量 · 多账户与商户差额清洗内核",
+      "prompt": "仅在 F:/AiCoding/WorkSpace/bill-cleaner 当前主目录工作。本轮是已交付项目上的增量升级。收到 bind 指令必须先绑定。固定 gpt-6.3-astra、xhigh；禁止压缩、切模型、新开接力、重复派发。全程离线，不发外部网络请求、不加依赖。所有 Go 命令设置 GOPROXY=off、GOSUMDB=off、GOVCS=*:off、GOTOOLCHAIN=local。仅在 testdata/ 用代码生成匿名样本或隔离临时测试目录，不碰实际账单、配置和运行中的实例，不重置未提交改动，不删除/覆盖已有 exe~，不修改 relay.config.json 和 scripts/relay-gate.ps1。变更与测试同一个绑定会话完成，简报仅含路径、精简摘要、验证结果。先看 HANDOFF.md 首节与当前代码；既有 CLI、清洗、导出、本机复核台、十万行基准均已实现，保留并回归。接到收尾提醒按约定写 HANDOFF.md 四节，保留有用旧说明，执行 codex-relay check。\n负责共用模型、解析与导出、Go 引擎、复核队列和存储/重放所需的后端契约及测试。阶段 3 承接原生 Windows 界面与本地复核接线，旧版 Web/HTTP 只做兼容回归。不要开发界面。\n1. 微信/支付宝/银行多账户。增加独立账户标签，可按文件名显式约定如 [主号] 自动提取（普通文件名不乱猜、不得暴露完整路径），保留原支付方式/卡尾，覆盖共用解析路径，供导入端调用。确保同一单号跨账户不会错误合并或串退款，旧无标签的指纹/报告/日志兼容，JSON、CSV、XLSX、Ledger、Beancount 可追溯。\n2. 扩展本地本人/账户别名配置，独立持久化个人经营商户/收款主体别名。识别本人商户消费、结算/提现入账，只凭工资、普通退款、笼统提现或金额相近不能算商户自扫，使用已设置的商户证据和对应结算备注，不自动改账。保留手动转内部转账。\n3. 不破坏原 ±1分 和往来候选。增加商户自扫差额候选，≤72小时，支出须命中配置商户，入账须有对应商户或明确结算证据，金额略高的立减金补贴要有合理上限并说明，支持约 0.38%–0.6% 手续费导致的净入账略低，用整数分和防溢出计算。给出候选类型、配对、带符号差额。仅经用户明确确认后两笔才按内部流转处理，正差只计优惠净收益，负差只计手续费，保持总净额、导出与复核统计一致。保护原始金额，防重复使用、过期确认和重复入账，验证重放。补充命中/不命中、同额优先级、72小时边界、工资退款排除、确认前后与兼容测试。写清阶段 3 可调用的契约与未接线点。完成前执行 pwsh -NoProfile -File scripts/relay-gate.ps1，阶段 2 只构建到 build/，不替换正在使用的成品。\n合并用户新增要求，先读取根目录 DESKTOP_REQUIREMENTS.md，并将文档引用传入下个窗口。补齐个人经营商户别名、可配置提现规则及商户出账与银行卡入账的双边识别、同一商户非连续多笔自扫合并提现 N 对 1、候选组明细与互斥确认、撤销、重放和净额核算。保存规则、导入、重跑和预览均不得自动核销。提交前重新核验整组证据。"
     },
     {
-      "title": "阶段 2/3：去重冲正引擎、规则分类、导出器与 CLI 压测",
-      "prompt": "请继续接力推进 `bill-cleaner` 阶段 2/3（去重冲正引擎、规则分类、导出器与 CLI 压测）。先读取根目录 `HANDOFF.md` 承接阶段 1 成果。\n\n【接力与分流规范】\n1. 若收到 `bind` 指令请先执行；严禁压缩上下文或中途切换模型。\n2. 本阶段聚焦引擎算法、多格式导出、CLI 与 10 万行性能压测，暂不写前端 HTML/CSS。\n3. 接到收尾提醒时立即完成当前闭环，更新 `HANDOFF.md`（首行 `# bill-cleaner 2/3 DONE|CONTINUE|BLOCKED`）并执行全量校验。\n\n【本阶段目标】\n1. 建立 `internal/engine`：内部转账识别（信用卡还款/提现/理财转入转出→transfer）、跨渠道时间窗口（±5 分钟）+ 精确金额去重合并、全额/部分退款冲正配对、YAML/JSON 规则自动分类与置信度评分。\n2. 建立 `internal/exporter`：支持标准 JSON、CSV、Beancount 与兼容 Personal Ledger（幂等 `transaction_id` + 8 个标准分类）的结构化 JSON。\n3. 完善 `cmd/bill-cleaner` CLI（`clean`、`inspect`、`export` 子命令与统计摘要）。\n4. 编写覆盖边界场景的单测与 100,000 条合成流水 Benchmark（`go test -bench=. -benchmem ./...`），完成 `go vet ./...`、`go test -count=1 ./...`、`go build ./cmd/bill-cleaner` 全绿验证并更新 `README.md` 与 `HANDOFF.md`。"
-    },
-    {
-      "title": "阶段 3/3：内嵌本地 Web 复核台与单文件交付",
-      "prompt": "请继续接力推进 `bill-cleaner` 阶段 3/3（内嵌本地 Web 复核台与单文件交付）。先读取根目录 `HANDOFF.md` 承接阶段 2 成果。\n\n【接力与分流规范】\n1. 若收到 `bind` 指令请先执行；严禁压缩上下文或中途切换模型。\n2. 仅聚焦本地复核 UI、HTTP API（绑定 `127.0.0.1`）与最终单文件构建验收；禁止引入重型前端构建链，优先原生 HTML/JS/CSS + `embed.FS`。\n3. 接到收尾提醒时立即收口，更新 `HANDOFF.md`（首行 `# bill-cleaner 3/3 DONE|CONTINUE|BLOCKED`）。\n\n【本阶段目标】\n1. 实现 `bill-cleaner serve`：通过 `embed.FS` 提供纯本地复核 Web 页，仅聚焦展示“疑似重复、低置信度待分类、退款配对”记录，支持一键确认/改分类并导出最终结果或推送至本地 Personal Ledger 幂等接口。\n2. 补充 HTTP API 集成测试与端到端回归测试，确保无真实外部联网。\n3. 清理临时产物，输出 `bill-cleaner.exe` 并验证冷启动与端到端流程，更新 `README.md` 与 `HANDOFF.md` 为 `DONE`。"
+      "title": "Windows 原生桌面 UI 优化、商户双边与多笔抵消验收",
+      "prompt": "仅在 F:/AiCoding/WorkSpace/bill-cleaner 当前主目录工作。本轮是已交付项目上的增量升级。收到 bind 指令必须先绑定。固定 gpt-6.3-astra、xhigh；禁止压缩、切模型、新开接力、重复派发。全程离线，不发外部网络请求、不加依赖。所有 Go 命令设置 GOPROXY=off、GOSUMDB=off、GOVCS=*:off、GOTOOLCHAIN=local。仅在 testdata/ 用代码生成匿名样本或隔离临时测试目录，不碰实际账单、配置和运行中的实例，不重置未提交改动，不删除/覆盖已有 exe~，不修改 relay.config.json 和 scripts/relay-gate.ps1。变更与测试同一个绑定会话完成，简报仅含路径、精简摘要、验证结果。先看 HANDOFF.md 首节与当前代码；既有 CLI、清洗、导出、本机复核台、十万行基准均已实现，保留并回归。接到收尾提醒按约定写 HANDOFF.md 四节，保留有用旧说明，执行 codex-relay check。\n先阅读 DESKTOP_REQUIREMENTS.md 全文和最新交接，逐项检查上一阶段实现，缺失的商户提现、组合抵消、持久化和测试先补齐。保留原有全部功能及多账户能力，优化主页、明细和复核界面，仅交付 Win32 原生桌面。落实“我的商户提现”、1 对 1、N 对 1 组合明细、实付合计、提现到账、带符号净收益或手续费，以及默认不勾选和明确确认后才落盘。旧网页端仅回归，不开发新界面。完成前运行 pwsh -NoProfile -NonInteractive -File scripts/relay-gate.ps1 -Release，并执行桌面专用测试与原生 EXE 实测。自动验收先运行 -VerifyRelease 校对暂存构建，再用 scripts/build-desktop.ps1 恢复精简发布参数并校验无网络依赖及 GUI 子系统。更新 README 和 HANDOFF，保留用户数据和历史兼容。",
+      "checks": [
+        "pwsh -NoProfile -NonInteractive -File scripts/relay-gate.ps1 -VerifyRelease",
+        "pwsh -NoProfile -NonInteractive -File scripts/check.ps1 -Benchmark"
+      ]
     }
   ]
 }

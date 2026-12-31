@@ -1,5 +1,6 @@
 # Binaries & build outputs
 *.exe
+*.exe~
 *.dll
 *.so
 *.dylib
@@ -11,8 +12,21 @@ tmp/
 *.csv
 *.xlsx
 *.xls
+*.xlsm
+*.ods
+*.tsv
+*.ofx
+*.qfx
+*.qif
+*.jsonl
+transfer-lists.json
+merchant-aliases.json
+*.ndjson
 *.pdf
 !testdata/**/*.csv
+!testdata/**/*.xlsx
+.codex-relay/
+/bill-cleaner
 !testdata/**/*.json
 !examples/**/*.csv
 !examples/**/*.json
