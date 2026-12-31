@@ -1,4 +1,6 @@
-# Bill Cleaner · 本次新增桌面需求（待实现）
+# Bill Cleaner · 桌面需求存档
+
+> 以下保留原始需求。当前默认发布使用 `scripts/relay-gate.ps1 -Release`，`desktop` 标签用于单独验证精简版。实际构建步骤见[开发指南](docs/development.md)和 [English build guide](docs/development.en.md)。
 
 与正在进行的多账户和商户差额升级合并，已有改动先核对再补齐。只交付原生 Windows 桌面，保留全部既有功能。旧版网页和 CLI 只做兼容回归，桌面发布不引入网页、WebView2、HTTP 服务、端口、终端窗口或附加运行库。
 

@@ -1,3 +1,5 @@
+const tr = globalThis.tr ?? (value => value);
+
 // PDF.js emits positioned fragments. The two short dates and the card suffix
 // anchor a transaction, even when the two money columns align to a different
 // baseline. Go still validates the dates, currency and both amounts.
@@ -163,19 +165,19 @@ export async function reviewCardRows(page, lines, label, {records, issues}) {
   const original = get("card-page");
   const list = get("card-issues");
   const details = dialog.querySelector("details");
-  get("card-status").textContent = label + "，已识别 " + records.length + " 笔，另有 " + issues.length + " 行需要核对。";
+  get("card-status").textContent = label + tr("，已识别 ") + records.length + tr(" 笔，另有 ") + issues.length + tr(" 行需要核对。");
   get("card-text").textContent = lines.map(cardText).join("\n");
   try {
     const {pageImage} = await import("./image-import.mjs");
     original.replaceChildren(await pageImage(page));
   } catch {
-    original.textContent = "无法显示原页，请对照下方文字或原文件核对。";
+    original.textContent = tr("无法显示原页，请对照下方文字或原文件核对。");
     details.open = true;
   }
   const fields = issues.map((text, i) => {
     const field = document.createElement("fieldset");
     const legend = document.createElement("legend");
-    legend.textContent = "待核对行 " + (i + 1);
+    legend.textContent = tr("待核对行 ") + (i + 1);
     const input = document.createElement("textarea");
     input.value = text;
     input.setAttribute("aria-label", legend.textContent);
@@ -187,7 +189,7 @@ export async function reviewCardRows(page, lines, label, {records, issues}) {
     skip.type = "checkbox";
     skip.onchange = () => { input.disabled = skip.checked; input.setCustomValidity(""); };
     const caption = document.createElement("label");
-    caption.append(skip, "已核对为非交易行，忽略此行");
+    caption.append(skip, tr("已核对为非交易行，忽略此行"));
     field.append(legend, input, caption);
     list.append(field);
     return {input, skip};
@@ -202,7 +204,7 @@ export async function reviewCardRows(page, lines, label, {records, issues}) {
           if (skip.checked) continue;
           const row = normalizeStart(cardText([{text: input.value.replace(/\s+/g," ")}]));
           if (!completeCardRow(row)) {
-            input.setCustomValidity("请按示例补齐两列日期、卡号末四位、交易类型和两列金额。");
+            input.setCustomValidity(tr("请按示例补齐两列日期、卡号末四位、交易类型和两列金额。"));
             input.reportValidity();
             return;
           }

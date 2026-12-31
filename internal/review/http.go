@@ -14,9 +14,10 @@ import (
 
 	"github.com/JensenHeDev/bill-cleaner/internal/engine"
 	"github.com/JensenHeDev/bill-cleaner/internal/exporter"
+	"github.com/JensenHeDev/bill-cleaner/internal/i18n"
 )
 
-//go:embed web/index.html web/app.css web/app.js web/audit.js web/transfers.js web/settlements.js web/home.html web/home.css web/home.js web/desktop.js web/statement-pdf.mjs web/card-pdf.mjs web/image-import.mjs web/pdfjs
+//go:embed web/index.html web/app.css web/app.js web/audit.js web/transfers.js web/settlements.js web/home.html web/home.css web/home.js web/desktop.js web/i18n.js web/statement-pdf.mjs web/card-pdf.mjs web/image-import.mjs web/pdfjs
 var assets embed.FS
 
 // New takes ownership of a validated report. host is the actual loopback
@@ -42,6 +43,7 @@ func (s *Session) Handler(host string, audit ...LoadAudit) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", asset("index.html", "text/html"))
 	commonAssets(mux)
+	mux.HandleFunc("GET /i18n.js", asset("i18n.js", "text/javascript"))
 	mux.HandleFunc("GET /api/reviews", q.reviews)
 	if len(audit) > 0 {
 		mux.HandleFunc("POST /api/reviews/rerun", func(w http.ResponseWriter, r *http.Request) { q.rerun(w, r, audit[0]) })
@@ -96,6 +98,18 @@ func (s *Session) previewSettlements(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(result)
 }
+
+// WriteLanguageScript initializes the locale before deferred application
+// scripts render any data. Only fixed, trusted script bytes are served.
+func WriteLanguageScript(w http.ResponseWriter, language i18n.Language) {
+	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	if language == i18n.English {
+		_, _ = io.WriteString(w, "document.documentElement.lang = \"en-US\";\n")
+	}
+	_, _ = w.Write(languageScript)
+}
+
+var languageScript, _ = assets.ReadFile("web/i18n.js")
 
 func commonAssets(mux *http.ServeMux) {
 	mux.HandleFunc("GET /settlements.js", asset("settlements.js", "text/javascript"))

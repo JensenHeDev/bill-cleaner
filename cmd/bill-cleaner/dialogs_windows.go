@@ -29,14 +29,14 @@ type fileDialog struct {
 
 func (s *surface) files(ext string) []string {
 	buf := make([]uint16, 65536)
-	filter := "账单文件\x00*.csv;*.xlsx;*.xls;*.xlsm;*.tsv;*.txt;*.ods;*.pdf;*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff;*.zip;*.json;*.jsonl;*.ofx;*.qfx;*.qif;*.docx;*.html;*.xml\x00所有文件\x00*.*\x00\x00"
+	filter := s.t("账单文件") + "\x00*.csv;*.xlsx;*.xls;*.xlsm;*.tsv;*.txt;*.ods;*.pdf;*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff;*.zip;*.json;*.jsonl;*.ofx;*.qfx;*.qif;*.docx;*.html;*.xml\x00" + s.t("所有文件") + "\x00*.*\x00\x00"
 	picker := dialogs.NewProc("GetOpenFileNameW")
-	of := fileDialog{owner: s.hwnd, file: &buf[0], max: uint32(len(buf)), index: 1, caption: wide("选择一份或多份账单"), flags: 0x80000 | 0x1000 | 0x800 | 0x200 | 8 | 4}
+	of := fileDialog{owner: s.hwnd, file: &buf[0], max: uint32(len(buf)), index: 1, caption: wide(s.t("选择一份或多份账单")), flags: 0x80000 | 0x1000 | 0x800 | 0x200 | 8 | 4}
 	if ext != "" {
-		copy(buf, syscall.StringToUTF16("交易明细."+ext))
-		filter = strings.ToUpper(ext) + " 文件\x00*." + ext + "\x00\x00"
+		copy(buf, syscall.StringToUTF16(s.t("交易明细.")+ext))
+		filter = strings.ToUpper(ext) + s.t(" 文件") + "\x00*." + ext + "\x00\x00"
 		of.defaultExt = wide(ext)
-		of.caption = wide("导出有效交易")
+		of.caption = wide(s.t("导出有效交易"))
 		of.flags = 0x80000 | 0x800 | 8 | 4 | 2
 		picker = dialogs.NewProc("GetSaveFileNameW")
 	}

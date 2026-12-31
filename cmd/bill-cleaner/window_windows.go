@@ -6,6 +6,8 @@ import (
 	"runtime"
 	"syscall"
 	"unsafe"
+
+	"github.com/JensenHeDev/bill-cleaner/internal/i18n"
 )
 
 var (
@@ -25,7 +27,11 @@ const activateButton = 0x8003
 
 func wide(s string) *uint16 { p, _ := syscall.UTF16PtrFromString(s); return p }
 func notice(hwnd uintptr, message string, flags uintptr) bool {
-	r, _, _ := user32.NewProc("MessageBoxW").Call(hwnd, uintptr(unsafe.Pointer(wide(message))), uintptr(unsafe.Pointer(wide(title))), flags)
+	caption := title
+	if ui != nil {
+		caption = ui.t(title)
+	}
+	r, _, _ := user32.NewProc("MessageBoxW").Call(hwnd, uintptr(unsafe.Pointer(wide(message))), uintptr(unsafe.Pointer(wide(caption))), flags)
 	return r == 6
 }
 
@@ -47,6 +53,7 @@ type winMessage struct {
 }
 
 type surface struct {
+	language                                   i18n.Language
 	hwnd, instance, font, heading, bold, paper uintptr
 	children                                   []control
 	click                                      map[uintptr]func()
@@ -85,7 +92,8 @@ func (s *surface) resize() {
 	}
 }
 
-func (s *surface) warn(msg string)         { notice(s.hwnd, msg, 0x30) }
+func (s *surface) t(label string) string   { return s.language.Text(label) }
+func (s *surface) warn(msg string)         { notice(s.hwnd, s.language.Message(msg), 0x30) }
 func (s *surface) confirm(msg string) bool { return notice(s.hwnd, msg, 0x124) } // No by default
 
 // A job can only return an action to run on the UI thread. No Go pointer
@@ -184,7 +192,7 @@ func windowProc(hwnd uintptr, msg uint32, w, l uintptr) uintptr {
 		return 0
 	case 0x10:
 		if s.waiting {
-			s.status.set("正在处理，请完成后再关闭窗口。")
+			s.status.set(s.t("正在处理，请完成后再关闭窗口。"))
 			return 0
 		}
 	case 2:
@@ -202,7 +210,8 @@ func runDesktop(args []string, ready chan<- uintptr) error {
 	if err != nil || os.MkdirAll(root, 0700) != nil {
 		return errors.New("无法打开本地报告目录，请检查权限和磁盘空间。")
 	}
-	s := &surface{finished: make(chan func(), 1)}
+	settings, _ := loadUISettings(root)
+	s := &surface{language: settings.Language, finished: make(chan func(), 1)}
 	ui = s
 	defer func() { ui = nil }()
 	s.instance, _, _ = kernel32.NewProc("GetModuleHandleW").Call(0)

@@ -1,5 +1,7 @@
 # 导出约定
 
+[中文首页](../../README.md) · [English](README.en.md)
+
 五种格式均输出个人备注和标签。标准 JSON / Ledger 使用 `note` 字符串与 `tags` 数组。CSV / XLSX 保持原 13 列顺序，后接 statement、card_tail、venue、merchant_reference、platform、note、tags，多个标签用顿号分开。末尾再追加 account_label、pair_role、pair_peer、pair_delta_cents，前 20 列位置不变。XLSX 冻结标题行并开启筛选。Beancount 使用 bill_note、bill_tags 等逐行转义的元数据，保留原始分录和单号。Ledger 另含账户、交易单号、商户单号、原单号、交易场所、卡尾、平台、行号和置信度，不另写 statement 列。
 
 `exporter.Write(w, format, txs)` 保留调用者传入的记录及顺序。引擎负责去重和复核选择。导出前逐项校验，已存在的指纹必须是 64 位小写十六进制字符串，缺失指纹时在副本上执行模型标准化。Ledger 同批 ID 重复时拒绝写入。Beancount 要求换算到 UTC+8 后的年份仍在 1 到 9999 之间。写入失败会返回错误，调用方应丢弃已写出的前缀。
@@ -32,3 +34,5 @@ Beancount 以来源归入 `Assets:WeChat`、`Assets:Alipay` 或 `Assets:Bank`，
 差额沿用到账时间与账户，分类为 `other`，拥有独立且可复现的指纹。区间导出按各行时间筛选，跨期的另一端可能在文件外。全量行数为 `input - repeated - duplicates + adjustments`。汇总中的 `benefit_cents` 已计入收入，`fee_cents` 已计入支出，净结余为收入减支出加退款。撤销整组后重新导出，差额行和配对标记一起消失。
 
 Beancount 将付款记为来源资产减少，到账记为来源资产增加，另一侧均为 `Assets:Transfers`。收益或手续费通过该过渡户与 `Income:MerchantBenefit` 或 `Expenses:MerchantFee` 对记，避免重复增减实际账户。
+
+[命令行导出示例](../../docs/cli.md) · [统计口径](../../docs/glossary.md)

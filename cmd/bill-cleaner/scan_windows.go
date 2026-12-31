@@ -16,6 +16,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/JensenHeDev/bill-cleaner/internal/i18n"
 	"github.com/JensenHeDev/bill-cleaner/internal/model"
 	"github.com/JensenHeDev/bill-cleaner/internal/parser"
 )
@@ -142,26 +143,29 @@ func (a *workbench) checkScan(i int) {
 	a.scan(i, 0, "")
 }
 func (a *workbench) scan(i, index int, accepted string) {
-	a.work(fmt.Sprintf("正在调用 Windows 本机识别第 %d 页…", index+1), func() func() {
+	a.work(fmt.Sprintf(a.t("正在调用 Windows 本机识别第 %d 页…"), index+1), func() func() {
 		p, err := recognizePage(a.files[i], index)
 		raw := scanLines(p.Words)
 		draft := scanDraft(raw)
+		if a.language == i18n.English {
+			draft = englishScanDraft(draft)
+		}
 		return func() {
 			if err != nil {
 				p.Pages = index + 1
-				raw = "未能读取此页。请先解锁加密文件，或对照原始文件手工录入全部剩余交易。"
+				raw = a.t("未能读取此页。请先解锁加密文件，或对照原始文件手工录入全部剩余交易。")
 			}
 			a.reset(a.home)
-			a.headingText("核对识别结果")
-			a.label(fmt.Sprintf("第 %d 份文件    第 %d / %d 页", i+1, index+1, p.Pages), 282, 30, -165, 26)
-			a.button("取消导入", -148, 20, 124, a.home)
-			a.label("请核对笔数、日期、收支方向和金额，补齐漏行及交易对方。", 24, 89, -24, 26)
+			a.headingText(a.t("核对识别结果"))
+			a.label(fmt.Sprintf(a.t("第 %d 份文件    第 %d / %d 页"), i+1, index+1, p.Pages), 282, 30, -165, 26)
+			a.button(a.t("取消导入"), -148, 20, 124, a.home)
+			a.label(a.t("请核对笔数、日期、收支方向和金额，补齐漏行及交易对方。"), 24, 89, -24, 26)
 			a.previewImage = p.Preview
 			a.add("STATIC", "", 0x0d, 24, 125, 360, -110)
-			a.label("识别原文", 402, 123, -24, 24)
+			a.label(a.t("识别原文"), 402, 123, -24, 24)
 			a.add("EDIT", raw, 0xa11844, 402, 154, -24, 112)
-			a.label("每行一笔，用英文逗号分隔。可选方向为支出、收入、退款、转账。", 402, 277, -24, 46)
-			a.label("示例    2026-01-01 12:30,12.50,支出,超市", 402, 322, -24, 26)
+			a.label(a.t("每行一笔，用英文逗号分隔。可选方向为支出、收入、退款、转账。"), 402, 277, -24, 46)
+			a.label(a.t("示例    2026-01-01 12:30,12.50,支出,超市"), 402, 322, -24, 26)
 			edit := a.edit(draft, 402, 350, -24, -110, true)
 			next := func(skip bool) {
 				data := accepted
@@ -178,16 +182,16 @@ func (a *workbench) scan(i, index int, accepted string) {
 							continue
 						}
 						parts := strings.Split(line, ",")
-						if len(parts) != 4 || !slices.Contains(kindText[1:], strings.TrimSpace(parts[2])) {
+						if len(parts) != 4 || !validScanKind(parts[2]) {
 							a.warn("每行应包含日期时间、金额、收支和对方，请用英文逗号分隔。")
 							return
 						}
 					}
-					if !a.confirm(fmt.Sprintf("已对照原件，确认本页共 %d 笔交易？", n)) {
+					if !a.confirm(fmt.Sprintf(a.t("已对照原件，确认本页共 %d 笔交易？"), n)) {
 						return
 					}
 					data += text + "\r\n"
-				} else if !a.confirm("确认此页没有需要导入的记录？") {
+				} else if !a.confirm(a.t("确认此页没有需要导入的记录？")) {
 					return
 				}
 				if index+1 < p.Pages {
@@ -202,11 +206,11 @@ func (a *workbench) scan(i, index int, accepted string) {
 				a.home()
 				a.start()
 			}
-			a.button("核对并继续", -191, -88, 167, func() { next(false) })
+			a.button(a.t("核对并继续"), -191, -88, 167, func() { next(false) })
 			if p.Pages > 1 {
-				a.button("跳过此页", -342, -88, 132, func() { next(true) })
+				a.button(a.t("跳过此页"), -342, -88, 132, func() { next(true) })
 			}
-			a.status.set("只有确认后的交易会写入报告。识别原文和预览图不会另存。")
+			a.status.set(a.t("只有确认后的交易会写入报告。识别原文和预览图不会另存。"))
 			a.show(edit)
 		}
 	})
@@ -235,4 +239,23 @@ func (s *surface) paintPreview(l uintptr) {
 	dw, dh := uintptr(float64(w)*scale), uintptr(float64(h)*scale)
 	gdi.NewProc("SetStretchBltMode").Call(d.dc, 4)
 	gdi.NewProc("StretchDIBits").Call(d.dc, 0, 0, dw, dh, 0, 0, uintptr(w), uintptr(h), uintptr(unsafe.Pointer(&data[offset])), uintptr(unsafe.Pointer(&data[14])), 0, 0xcc0020)
+}
+
+// The editable draft uses the same four direction values as the importer.
+// Keep OCR text and the other three columns untouched.
+func validScanKind(value string) bool {
+	value = strings.TrimSpace(value)
+	return slices.Contains(kindText[1:], value) || slices.Contains([]string{"expense", "income", "transfer", "refund"}, strings.ToLower(value))
+}
+
+func englishScanDraft(text string) string {
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		fields := strings.SplitN(line, ",", 4)
+		if len(fields) == 4 {
+			fields[2] = strings.ToLower(i18n.English.Text(fields[2]))
+			lines[i] = strings.Join(fields, ",")
+		}
+	}
+	return strings.Join(lines, "\n")
 }

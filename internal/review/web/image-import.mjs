@@ -1,3 +1,5 @@
+const tr = globalThis.tr ?? (value => value);
+
 import {groupLines, readPage, scanCandidates, statementCSV} from "./statement-pdf.mjs";
 
 const $ = id => document.getElementById(id);
@@ -18,7 +20,7 @@ export async function imageStatement(file, index) {
   const {canvas, context} = draw(bitmap.width, bitmap.height);
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  const rows = await checkScan(canvas, "第 " + index + " 个文件");
+  const rows = await checkScan(canvas, tr("第 {0} 个文件", index));
   return statementCSV(rows);
 }
 
@@ -48,20 +50,20 @@ async function recognize(canvas) {
 function addRow(row = []) {
   const fields = document.createElement("fieldset");
   const title = document.createElement("legend");
-  title.textContent = "交易";
+  title.textContent = tr("交易");
   fields.append(title);
   const values = [[row[0], row[1]].filter(Boolean).join(" "), row[2], row[3], row[4], row[5], row[9], row[6], row[10], row[12], row[13]];
-  ["日期时间", "金额（元）", "收支方向", "摘要", "交易对方", "账户或卡尾", "流水号", "原单号", "交易场所", "商户单号"].forEach((name, i) => {
+  [tr("日期时间"), tr("金额（元）"), tr("收支方向"), tr("摘要"), tr("交易对方"), tr("账户或卡尾"), tr("流水号"), tr("原单号"), tr("交易场所"), tr("商户单号")].forEach((name, i) => {
     const label = document.createElement("label");
     label.textContent = name;
     const input = document.createElement(i === 2 ? "select" : "input");
     if (i === 2) {
-      for (const option of ["支出", "收入", "退款", "转账"]) input.add(new Option(option, option));
+      for (const option of ["支出", "收入", "退款", "转账"]) input.add(new Option(tr(option), option));
       const dir = values[i] || "";
       input.value = /^(借方?|支出|付|debit|expense)$/i.test(dir) ? "支出" :
         /^(贷方?|收入|收|credit|income)$/i.test(dir) ? "收入" : dir || (row[2]?.includes("-") ? "支出" : "");
       if (!input.value) {
-        input.add(new Option("请选择", ""), 0);
+        input.add(new Option(tr("请选择"), ""), 0);
         input.value = "";
       }
     } else {
@@ -75,7 +77,7 @@ function addRow(row = []) {
     fields.append(label);
   });
   const remove = document.createElement("button");
-  remove.textContent = "删除此笔";
+  remove.textContent = tr("删除此笔");
   remove.onclick = () => {
     fields.remove();
     $("scan-confirm").disabled = !$("scan-rows").childElementCount;
@@ -93,7 +95,7 @@ async function checkScan(canvas, label) {
   const text = lines.map(line => line.map(cell => cell.text).join("\t")).join("\n");
   const dialog = $("image-check");
   $("original").replaceChildren(canvas);
-  $("recognized").textContent = text || "没有识别到文字。";
+  $("recognized").textContent = text || tr("没有识别到文字。");
   $("scan-source").value = /微信支付账单/.test(text) ? "wechat" : /支付宝账单/.test(text) ? "alipay" : "bank";
   let rows;
   try {
@@ -101,8 +103,8 @@ async function checkScan(canvas, label) {
   } catch {
     try { rows = scanCandidates(lines); } catch { rows = []; }
   }
-  $("scan-status").textContent = label + (rows.length ? "，识别到 " + rows.length + " 笔候选交易。" :
-    text ? "，无法可靠区分交易列。请参考原图和识别原文手动填写。" : "，本机未识别到文字。请对照原图填写，或取消后改用表格文件。");
+  $("scan-status").textContent = label + (rows.length ? tr("，识别到 ") + rows.length + tr(" 笔候选交易。") :
+    text ? tr("，无法可靠区分交易列。请参考原图和识别原文手动填写。") : tr("，本机未识别到文字。请对照原图填写，或取消后改用表格文件。"));
   $("scan-rows").replaceChildren();
   if (rows.length) rows.forEach(addRow); else addRow();
   const result = await new Promise(resolve => {
@@ -117,9 +119,9 @@ async function checkScan(canvas, label) {
         const parts = date.match(/^(\d{4})[-./年]?(\d{1,2})[-./月]?(\d{1,2})日?(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
         const [, y, m, d, h = 0, min = 0, sec = 0] = parts?.map(value => Number(value || 0)) || [];
         const validDate = parts && !/^\d{6,7}(?:$|[ T])/.test(date) && m > 0 && m <= 12 && d > 0 && d <= new Date(y, m, 0).getDate() && h < 24 && min < 60 && sec < 60;
-        fields[0].setCustomValidity(validDate ? "" : "请检查日期时间，例如 2026-01-02 12:30。");
+        fields[0].setCustomValidity(validDate ? "" : tr("请检查日期时间，例如 2026-01-02 12:30。"));
         const validAmount = /^[+-]?[¥￥]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?元?$/.test(amount) && /[1-9]/.test(amount);
-        fields[1].setCustomValidity(validAmount ? "" : "请检查金额，保留至多两位小数。");
+        fields[1].setCustomValidity(validAmount ? "" : tr("请检查金额，保留至多两位小数。"));
         if (fields.some(field => !field.reportValidity())) return;
         const when = [y, m, d].join("-") + (parts[4] ? " " + [h, min, sec].map(n => String(n).padStart(2, "0")).join(":") : "");
         checked.push([when, "", amount, direction, summary, merchant, ref, "", "", account, original, $("scan-source").value, venue, merchantRef]);

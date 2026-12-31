@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="20" viewBox="0 0 110 20" role="img" aria-label="Windows: x64">
+  <clipPath id="badge"><rect width="110" height="20" rx="3"/></clipPath>
+  <g clip-path="url(#badge)">
+    <path fill="#243b49" d="M0 0h76v20H0z"/>
+    <path fill="#1668bd" d="M76 0h34v20H76z"/>
+  </g>
+  <g fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" transform="translate(2)">
+    <rect x="3" y="4" width="14" height="10" rx="1.5"/><path d="M10 14v3m-4 0h8"/>
+  </g>
+  <g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">
+    <text x="46.5" y="14">Windows</text>
+    <text x="93" y="14">x64</text>
+  </g>
+</svg>

@@ -35,7 +35,7 @@ try {
         node --check $file.FullName
         if ($LASTEXITCODE) { throw 'frontend script syntax error' }
     }
-    node --test internal/review/statement-pdf.test.mjs
+    node --test internal/review/statement-pdf.test.mjs internal/review/i18n.test.mjs
     if ($LASTEXITCODE) { throw 'frontend tests failed' }
 
     $stage = 'build/relay-gui.exe'

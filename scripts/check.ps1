@@ -20,8 +20,8 @@ try {
             node --check $file.FullName
             if ($LASTEXITCODE -ne 0) { throw 'JavaScript syntax check failed' }
         }
-        node --test internal/review/statement-pdf.test.mjs
-        if ($LASTEXITCODE -ne 0) { throw 'PDF and OCR tests failed' }
+        node --test internal/review/statement-pdf.test.mjs internal/review/i18n.test.mjs
+        if ($LASTEXITCODE -ne 0) { throw 'Frontend tests failed' }
     }
     go vet ./... ./testdata
     if ($LASTEXITCODE -ne 0) { throw 'go vet failed' }

@@ -21,7 +21,7 @@ func (s *surface) loop(atom uintptr, root string, args []string, ready chan<- ui
 	user32.NewProc("SystemParametersInfoW").Call(48, 0, uintptr(unsafe.Pointer(&work)), 0)
 	w, h := int(work[2]-work[0]), int(work[3]-work[1])
 	width, height := min(1200, w), min(820, h)
-	s.hwnd, _, _ = user32.NewProc("CreateWindowExW").Call(0, atom, uintptr(unsafe.Pointer(wide(title))), 0x02cf0000, uintptr(int(work[0])+(w-width)/2), uintptr(int(work[1])+(h-height)/2), uintptr(width), uintptr(height), 0, 0, s.instance, 0)
+	s.hwnd, _, _ = user32.NewProc("CreateWindowExW").Call(0, atom, uintptr(unsafe.Pointer(wide(s.t(title)))), 0x02cf0000, uintptr(int(work[0])+(w-width)/2), uintptr(int(work[1])+(h-height)/2), uintptr(width), uintptr(height), 0, 0, s.instance, 0)
 	if s.hwnd == 0 {
 		return errors.New("无法打开桌面窗口。")
 	}
@@ -161,8 +161,9 @@ func (s *surface) edit(text string, x, y, w, h int, multi bool) control {
 func (s *surface) combo(items []string, sel, x, y, w int) control {
 	c := s.add("COMBOBOX", "", 0x210003, x, y, w, 360)
 	for _, item := range items {
-		c.msg(0x143, 0, uintptr(unsafe.Pointer(wide(item))))
+		c.msg(0x143, 0, uintptr(unsafe.Pointer(wide(s.t(item)))))
 	}
+	c.msg(0x160, uintptr(max(w, 200)), 0) // CB_SETDROPPEDWIDTH
 	c.msg(0x14e, uintptr(max(0, sel)), 0)
 	c.msg(0x153, ^uintptr(0), 25)
 	return c
@@ -192,7 +193,7 @@ func (s *surface) table(headers []string, widths []int, x, y, w, h int, multi bo
 	c := s.add("SysListView32", "", style, x, y, w, h)
 	c.msg(0x1036, 0, 0x10020) // full-row selection and double buffering
 	for i, name := range headers {
-		col := listColumn{mask: 7, width: int32(widths[i]), text: wide(name)}
+		col := listColumn{mask: 7, width: int32(widths[i]), text: wide(s.t(name))}
 		if strings.Contains(name, "金额") || name == "差额与去向" {
 			col.format = 1
 		}

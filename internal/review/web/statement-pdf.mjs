@@ -1,3 +1,5 @@
+const tr = globalThis.tr ?? (value => value);
+
 // Printed statements contain absolute-positioned text. Build rows from
 // baselines and use the printed column labels, never the last number on a row.
 const fields = [
@@ -274,7 +276,7 @@ async function cardDocument(doc, firstLines, progress, firstResult, index) {
       }
       recognized = true;
       const records = result.issues.length
-        ? await reviewCardRows(page, lines, "第 " + index + " 个文件 · PDF 第 " + n + " 页", result)
+        ? await reviewCardRows(page, lines, tr("第 {0} 个文件 · PDF 第 {1} 页", index, n), result)
         : result.records;
       count += records.length;
       if (count > 500000) throw new Error("每批最多处理 50 万笔交易。");
@@ -333,7 +335,7 @@ export async function pdfStatement(file, askPassword, progress, index) {
       let result;
       if (lines.length === 0 || (lines.length <= 2 && !lines.some(line => line.some(cell => datePattern.test(clean(cell.text)))))) {
         const {scannedPage} = await import("./image-import.mjs");
-        const rows = await scannedPage(page, "第 " + index + " 个文件 · PDF 第 " + pageNumber + " 页");
+        const rows = await scannedPage(page, tr("第 {0} 个文件 · PDF 第 {1} 页", index, pageNumber));
         result = {rows, columns};
       } else {
         result = readPage(lines, columns, source, identity);

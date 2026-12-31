@@ -2,13 +2,13 @@
 
 const $ = selector => document.querySelector(selector);
 const filters = document.querySelectorAll("[data-reason]");
-const reasons = {excluded: "已排除 · 重复", duplicate: "疑似重复", low_confidence: "低置信度", refund: "退款"};
-const sources = {wechat: "微信支付", alipay: "支付宝", bank: "银行"};
+const reasons = {excluded: tr("已排除 · 重复"), duplicate: tr("疑似重复"), low_confidence: tr("低置信度"), refund: tr("退款")};
+const sources = {wechat: tr("微信支付"), alipay: tr("支付宝"), bank: tr("银行")};
 const categories = {
-  dining: "餐饮", shopping: "购物", transport: "交通", housing: "居住",
-  entertainment: "娱乐", medical: "医疗", social: "社交", other: "其他"
+  dining: tr("餐饮"), shopping: tr("购物"), transport: tr("交通"), housing: tr("居住"),
+  entertainment: tr("娱乐"), medical: tr("医疗"), social: tr("社交"), other: tr("其他")
 };
-const directions = {expense: "支出", income: "收入", refund: "退款", transfer: "内部转账"};
+const directions = {expense: tr("支出"), income: tr("收入"), refund: tr("退款"), transfer: tr("内部转账")};
 const signs = {expense: "−", income: "+", refund: "+", transfer: ""};
 const workspace = $(".workspace");
 const narrow = matchMedia("(max-width: 880px)");
@@ -30,7 +30,7 @@ const from = $("#from");
 const to = $("#to");
 
 function source(row) {
-  return sources[row.source] + (row.badge ? " · " + row.badge : "") + (row.line ? " · 第 " + row.line + " 行" : "");
+  return sources[row.source] + (row.badge ? " · " + displayBadge(row) : "") + (row.line ? tr(" · 第 {0} 行", row.line) : "");
 }
 
 function currency(amount) {
@@ -48,23 +48,23 @@ function nameOf(row) {
 
 function explain(row, why) {
   if (why === "duplicate") {
-    const match = row.candidate ? "与" + source(row.candidate) + "匹配。" : "";
-    if (row.kept) return match + "已手动恢复，两笔均计入统计和导出。";
-    return match + (row.excluded ? "这笔重复扣款已排除，确认后仍不导出。" : "匹配存在歧义，两笔均保留。");
+    const match = row.candidate ? tr("与") + source(row.candidate) + tr("匹配。") : "";
+    if (row.kept) return match + tr("已手动恢复，两笔均计入统计和导出。");
+    return match + (row.excluded ? tr("这笔重复扣款已排除，确认后仍不导出。") : tr("匹配存在歧义，两笔均保留。"));
   }
   if (why === "refund") {
-    if (row.kind !== "refund") return "原流水为退款，按修改后的收支类型统计和导出。";
-    return row.refund_of ? "已关联" + source(row.refund_of) + "。退款单独导出，原支出金额不变。" :
-      "未找到可关联的原支出。退款将单独导出。";
+    if (row.kind !== "refund") return tr("原流水为退款，按修改后的收支类型统计和导出。");
+    return row.refund_of ? tr("已关联") + source(row.refund_of) + tr("。退款单独导出，原支出金额不变。") :
+      tr("未找到可关联的原支出。退款将单独导出。");
   }
-  return "分类置信度低于 70%，请核对交易分类。修改分类会保留原置信度。";
+  return tr("分类置信度低于 70%，请核对交易分类。修改分类会保留原置信度。");
 }
 
 function distance(row) {
   const gap = row.gap_seconds || 0;
-  const elapsed = gap < 60 ? gap + " 秒" : gap < 3600 ? Math.floor(gap / 60) + " 分钟" :
-    gap < 86400 ? Math.floor(gap / 3600) + " 小时" : Math.floor(gap / 86400) + " 天";
-  return (row.difference === "0.00" ? "同额" : "差 " + currency(row.difference)) + " · " + (gap ? "相隔 " + elapsed : "同一时刻");
+  const elapsed = gap < 60 ? gap + tr(" 秒") : gap < 3600 ? Math.floor(gap / 60) + tr(" 分钟") :
+    gap < 86400 ? Math.floor(gap / 3600) + tr(" 小时") : Math.floor(gap / 86400) + tr(" 天");
+  return (row.difference === "0.00" ? tr("同额") : tr("差 ") + currency(row.difference)) + " · " + (gap ? tr("相隔 ") + elapsed : tr("同一时刻"));
 }
 
 function optionalField(id, value) {
@@ -76,17 +76,17 @@ function optionalField(id, value) {
 function linkedCard(tx, title) {
   const card = document.createElement("article");
   const heading = document.createElement("strong");
-  heading.textContent = title || tx.relation;
+  heading.textContent = title || tr(tx.relation);
   const info = document.createElement("p");
-  info.textContent = [nameOf(tx), money(tx), tx.excluded ? "已排除" : "计入导出"].join(" · ");
+  info.textContent = [nameOf(tx), money(tx), tx.excluded ? tr("已排除") : tr("计入导出")].join(" · ");
   const meta = document.createElement("small");
   meta.textContent = [tx.time, source(tx), distance(tx)].join(" · ");
   const more = document.createElement("details");
   const summary = document.createElement("summary");
-  summary.textContent = "查看账户、单号与说明";
+  summary.textContent = tr("查看账户、单号与说明");
   const context = document.createElement("p");
-  context.textContent = [title && tx.relation, tx.statement && "文件 · " + tx.statement, tx.account && "账户 · " + tx.account,
-    tx.reference && "单号 · " + tx.reference, tx.merchant_reference && "商户单号 · " + tx.merchant_reference, tx.description].filter(Boolean).join("\n") || "无更多原始信息";
+  context.textContent = [title && tr(tx.relation), tx.statement && tr("文件 · ") + tx.statement, tx.account && tr("账户 · ") + tx.account,
+    tx.reference && tr("单号 · ") + tx.reference, tx.merchant_reference && tr("商户单号 · ") + tx.merchant_reference, tx.description].filter(Boolean).join("\n") || tr("无更多原始信息");
   more.append(summary, context);
   card.append(heading, info, meta, more);
   return card;
@@ -99,7 +99,7 @@ async function readDetail(row) {
   const linked = $("#linked");
   linked.hidden = true;
   linked.replaceChildren();
-  $("#account").textContent = $("#reference").textContent = "读取中…";
+  $("#account").textContent = $("#reference").textContent = tr("读取中…");
   for (const field of ["statement", "merchant-reference", "original-reference", "venue", "initial"]) optionalField("#" + field);
   try {
     const response = await fetch("api/reviews/detail/" + row.fingerprint, {signal: controller.signal});
@@ -115,28 +115,28 @@ async function readDetail(row) {
     optionalField("#original-reference", detail.original_reference);
     const changed = (detail.initial_category && detail.initial_category !== row.category) || detail.initial_kind !== row.kind;
     optionalField("#initial", changed && [categories[detail.initial_category], directions[detail.initial_kind]].filter(Boolean).join(" · "));
-    $("#confidence").textContent = "原置信度 " + row.confidence + "%";
-    if (detail.rule_label) $("#confidence").textContent = "导入时 · " + detail.rule_label + " · 原置信度 " + row.confidence + "%";
+    $("#confidence").textContent = tr("原置信度 ") + row.confidence + "%";
+    if (detail.rule_label) $("#confidence").textContent = tr("导入时 · ") + uiMessage(detail.rule_label) + tr(" · 原置信度 ") + row.confidence + "%";
     for (const payment of detail.group_payments || []) linked.append(linkedCard(payment));
-    if (detail.paired_with) linked.append(linkedCard(detail.paired_with, row.base_kind === "income" ? "已抵消 · 付款" : "已抵消 · 到账"));
-    if (detail.candidate) linked.append(linkedCard(detail.candidate, "疑似重复的原交易"));
-    if (detail.refund_of) linked.append(linkedCard(detail.refund_of, "退款原交易"));
+    if (detail.paired_with) linked.append(linkedCard(detail.paired_with, row.base_kind === "income" ? tr("已抵消 · 付款") : tr("已抵消 · 到账")));
+    if (detail.candidate) linked.append(linkedCard(detail.candidate, tr("疑似重复的原交易")));
+    if (detail.refund_of) linked.append(linkedCard(detail.refund_of, tr("退款原交易")));
     if (detail.refund_hints?.length) {
       const label = document.createElement("strong");
-      label.textContent = "近 90 天的支出线索 · 仅供核对，未自动关联";
+      label.textContent = tr("近 90 天的支出线索 · 仅供核对，未自动关联");
       linked.append(label, ...detail.refund_hints.map(tx => linkedCard(tx)));
     }
     if (detail.related_count) {
       const subtitle = document.createElement("strong");
-      subtitle.textContent = "关联记录 " + detail.related_count + " 笔" + (detail.related_count > 3 ? " · 最近 3 笔" : "") +
-        (detail.refunded ? " · 原匹配退款 " + currency(detail.refunded) : "");
+      subtitle.textContent = tr("关联记录 ") + itemCount(detail.related_count) + (detail.related_count > 3 ? tr(" · 最近 3 笔") : "") +
+        (detail.refunded ? tr(" · 原匹配退款 ") + currency(detail.refunded) : "");
       linked.append(subtitle, ...detail.related.map(tx => linkedCard(tx)));
     }
     linked.hidden = !linked.childElementCount;
   } catch {
     if (controller.signal.aborted || data.items[index] !== row) return;
     $("#account").textContent = $("#reference").textContent = "—";
-    linked.textContent = "详情读取失败或报告已更新，请刷新页面。";
+    linked.textContent = tr("详情读取失败或报告已更新，请刷新页面。");
     linked.hidden = false;
   }
 }
@@ -162,7 +162,7 @@ $("#compare").onclick = () => {
   from.value = dayBeside(row.time, -1);
   to.value = dayBeside(row.time, 1);
   for (const button of presets) button.setAttribute("aria-pressed", false);
-  $("#compare-label").textContent = "跨渠道对照 · " + row.time.slice(0, 10) + " · " + nameOf(row) + " " + money(row);
+  $("#compare-label").textContent = tr("跨渠道对照 · ") + row.time.slice(0, 10) + " · " + nameOf(row) + " " + money(row);
   selectView("nearby");
 };
 $("#restore-view").onclick = () => {
@@ -194,24 +194,24 @@ function showDetail() {
   $("#detail").scrollTop = 0;
   $("#add-party").hidden = row.excluded || row.kind === "refund" || !row.merchant || /[,，、;；\r\n\t]/.test(row.merchant) || row.merchant.length > 4096;
   $("#correct-copy").hidden = !row.excluded && !row.kept;
-  $("#correct-copy").textContent = row.kept ? "重新排除这笔重复扣款" : "这不是重复扣款，恢复计入";
+  $("#correct-copy").textContent = row.kept ? tr("重新排除这笔重复扣款") : tr("这不是重复扣款，恢复计入");
   $("#merchant").textContent = nameOf(row);
   $("#amount").textContent = money(row);
   $("#amount").classList.toggle("credit", signs[row.kind] === "+");
-  $("#disposition").textContent = row.excluded ? "已排除" : row.confirmed ? "已确认 · 计入导出" : "计入导出";
+  $("#disposition").textContent = row.excluded ? tr("已排除") : row.confirmed ? tr("已确认 · 计入导出") : tr("计入导出");
   $("#source").textContent = source(row);
   $("#time").textContent = row.time;
   $("#description").textContent = row.description || "—";
   $("#counterparty").textContent = row.merchant || "—";
   if (!narrow.matches || workspace.classList.contains("viewing")) readDetail(row);
-  $("#confidence").textContent = "原置信度 " + row.confidence + "%";
+  $("#confidence").textContent = tr("原置信度 ") + row.confidence + "%";
   showOffset(row);
   $("#explanation").replaceChildren();
   for (const why of row.reasons || []) {
     const text = document.createElement("p");
     text.className = why;
     const title = document.createElement("strong");
-    title.textContent = (row.confirmed ? "已核对 · " : "") + reasons[why];
+    title.textContent = (row.confirmed ? tr("已核对 · ") : "") + reasons[why];
     text.append(title, explain(row, why));
     $("#explanation").append(text);
   }
@@ -221,7 +221,7 @@ function showDetail() {
   $("#edit-kind").disabled = row.excluded || !!row.merchant_pair;
   $("#category").disabled = $("#note").disabled = $("#tags").disabled = !!row.merchant_pair;
   resetAnnotation(row);
-  $("#audit-state").textContent = [row.locked ? "人工锁定 · 重跑时保留" : "可重新整理", row.auto && "上次自动整理 · " + row.auto].filter(Boolean).join("　");
+  $("#audit-state").textContent = [row.locked ? tr("人工锁定 · 重跑时保留") : tr("可重新整理"), row.auto && tr("上次自动整理 · ") + uiMessage(row.auto)].filter(Boolean).join("　");
   $("#rule-saved").textContent = "";
   $("#make-rule").hidden = row.excluded || !(row.merchant || row.description);
   updateActions();
@@ -235,17 +235,17 @@ function updateActions() {
   const row = data.items[index];
   const annotated = annotationChanged(row);
   const changed = annotated || row.category !== $("#category").value || row.kind !== $("#edit-kind").value;
-  $("#confirm span").textContent = row.pending ? "确认此笔" : changed ? "保存此笔" : row.locked ? "已锁定" : "锁定此笔";
+  $("#confirm span").textContent = row.pending ? tr("确认此笔") : changed ? tr("保存此笔") : row.locked ? tr("已锁定") : tr("锁定此笔");
   $("#single-transfer").disabled = $("#transfer-pair").disabled = $("#refund-income").disabled = $("#correct-copy").disabled = changed;
   $("#confirm").disabled = !row.pending && !changed && row.locked;
   $("#reset-edits").hidden = !changed;
   $("#save-only").hidden = !row.pending || !changed;
   $("#batch").hidden = !!row.merchant_pair || annotated || row.same_merchant_count < 2 || (!row.pending && !changed);
-  $("#batch").textContent = "确认并应用到同商户 " + row.same_merchant_count + " 笔";
-  $("#status").textContent = row.merchant_pair ? "请先撤销整组抵消，再单独修改。" : changed ? "修改尚未保存" : row.pending ?
-    "确认后移出待复核队列" : "可修改分类或收支类型";
+  $("#batch").textContent = tr("确认并应用到同商户 ") + itemCount(row.same_merchant_count);
+  $("#status").textContent = row.merchant_pair ? tr("请先撤销整组抵消，再单独修改。") : changed ? tr("修改尚未保存") : row.pending ?
+    tr("确认后移出待复核队列") : tr("可修改分类或收支类型");
   if (row.kind !== $("#edit-kind").value) {
-    $("#status").textContent = "保存后更新统计和导出，保留原始匹配关系";
+    $("#status").textContent = tr("保存后更新统计和导出，保留原始匹配关系");
   }
 }
 
@@ -259,7 +259,7 @@ function renderRow(row, i) {
   button.querySelector(".origin").textContent = source(row);
   if (row.offset?.type === "merchant_difference" || row.merchant_pair) {
     const hint = document.createElement("small");
-    hint.textContent = row.merchant_pair ? "已抵消 · 可撤销" : "商户差额 " + row.offset.difference + " 元";
+    hint.textContent = row.merchant_pair ? tr("已抵消 · 可撤销") : tr("商户差额 ") + row.offset.difference + tr(" 元");
     button.querySelector(".identity").append(hint);
   }
   if (row.difference) {
@@ -279,7 +279,7 @@ function renderRow(row, i) {
   for (const why of tags) {
     const tag = document.createElement("span");
     tag.className = why;
-    tag.textContent = reasons[why] || (row.confirmed ? "已确认" : "已分类");
+    tag.textContent = reasons[why] || (row.confirmed ? tr("已确认") : tr("已分类"));
     button.querySelector(".tags").append(tag);
   }
   button.addEventListener("click", () => {
@@ -314,19 +314,19 @@ function periodQuery() {
 function describeRange(all = false) {
   const {min_date, max_date} = data.date_bounds;
   if (!all) {
-    if (from.value && !to.value) return from.value + " 起";
-    if (!from.value && to.value) return "截至 " + to.value;
-    if (from.value) return from.value + " 至 " + to.value;
+    if (from.value && !to.value) return from.value + tr(" 起");
+    if (!from.value && to.value) return tr("截至 ") + to.value;
+    if (from.value) return from.value + tr(" 至 ") + to.value;
   }
-  return min_date ? min_date + " 至 " + max_date : "暂无有效交易";
+  return min_date ? min_date + tr(" 至 ") + max_date : tr("暂无有效交易");
 }
 
 function renderPeriod() {
   const summary = data.period_summary;
   $("#period").hidden = false;
   $("#dashboard").hidden = false;
-  $("#period-caption").textContent = describeRange() + " · " + (summary.valid_count - (summary.adjustments || 0)) + " 笔源记录" +
-    (summary.adjustments ? " · 差额 " + summary.adjustments + " 笔，优惠净收益 " + currency(summary.benefit) + "，手续费 " + currency(summary.fee) : "");
+  $("#period-caption").textContent = describeRange() + " · " + itemCount(summary.valid_count - (summary.adjustments || 0), " 笔源记录") +
+    (summary.adjustments ? tr(" · 差额 ") + summary.adjustments + tr(" 笔，优惠净收益 ") + currency(summary.benefit) + tr("，手续费 ") + currency(summary.fee) : "");
   for (const key of ["net_balance", "net_expense", "expense", "refund", "income", "transfer"]) {
     $("#" + key).textContent = currency(summary[key]);
   }
@@ -347,7 +347,7 @@ function renderPeriod() {
     const name = document.createElement("span");
     name.textContent = categories[group.category];
     const count = document.createElement("span");
-    count.textContent = group.count + " 笔";
+    count.textContent = itemCount(group.count);
     const amount = document.createElement("strong");
     amount.textContent = currency(group.net_expense);
     const bar = document.createElement("progress");
@@ -378,25 +378,24 @@ function renderFilters() {
   for (const button of thresholds) {
     button.setAttribute("aria-pressed", button.dataset.min === threshold);
   }
-  const prefix = category ? "当前分类：" + categories[category] + " · " : "";
-  $("#match-summary").textContent = prefix + "共 " + data.matched_count +
-    " 笔，合计 " + currency(data.total_amount);
+  const prefix = category ? tr("当前分类：") + categories[category] + " · " : "";
+  $("#match-summary").textContent = prefix + tr("共 {0} 笔，合计 {1}", data.matched_count, currency(data.total_amount));
   const note = $("#match-note");
   if (category && !kind.value && !search.value.trim() && data.matched_count) {
     const group = data.period_summary.categories.find(g => g.category === category);
     const spending = group?.count || 0;
     const fees = category === "other" ? (data.period_summary.fee_count || 0) : 0;
     const other = data.matched_count - (spending - fees);
-    note.textContent = "支出和退款 " + spending + " 笔，净消费 " + currency(group?.net_expense || "0.00") +
-      (fees ? " · 含手续费 " + fees + " 笔" : "") + (other ? " · 另有收入或转账 " + other + " 笔" : "");
+    note.textContent = tr("支出和退款 ") + spending + tr(" 笔，净消费 ") + currency(group?.net_expense || "0.00") +
+      (fees ? tr(" · 含手续费 ") + itemCount(fees) : "") + (other ? tr(" · 另有收入或转账 ") + itemCount(other) : "");
   } else if (view === "nearby") {
-    note.textContent = "不含对照基准。金额接近时可核对时间和渠道，含已排除项。看板和导出仍按当前日期统计有效交易。";
+    note.textContent = tr("不含对照基准。金额接近时可核对时间和渠道，含已排除项。看板和导出仍按当前日期统计有效交易。");
   } else if (view === "offsettable") {
-    note.textContent = "按源记录统计。多笔合并与限定条件请在「可抵消 · 商户组合」中逐组核对。";
+    note.textContent = tr("按源记录统计。多笔合并与限定条件请在「可抵消 · 商户组合」中逐组核对。");
   } else if (view === "pending") {
-    note.textContent = "逐笔相加，已排除的重复扣款也计入此处合计";
+    note.textContent = tr("逐笔相加，已排除的重复扣款也计入此处合计");
   } else {
-    note.textContent = kind.value ? "" : "合计按交易金额相加，退款不冲减";
+    note.textContent = kind.value ? "" : tr("合计按交易金额相加，退款不冲减");
   }
   $("#clear").hidden = !(category || reason || search.value || (kind.value && view !== "large") ||
     (view === "large" && threshold !== "500"));
@@ -408,8 +407,7 @@ function render(message) {
   $("#notice").hidden = !message;
   $("#notice").textContent = message;
   const total = data.pending + data.confirmed;
-  $("#summary").textContent = "导入 " + data.input + " 笔，导出 " + data.exported +
-    " 笔有效交易。当前区间" + (data.pending ? "还有 " + data.pending + " 笔待复核。" : "暂无待复核交易。");
+  $("#summary").textContent = tr("导入 {0} 笔，导出 {1} 笔有效交易。当前区间", data.input, data.exported) + (data.pending ? tr("还有 {0} 笔待复核。", data.pending) : tr("暂无待复核交易。"));
   $(".progress").hidden = !total;
   $("#fraction").textContent = data.confirmed + " / " + total;
   $("#review-progress").max = total || 1;
@@ -423,9 +421,9 @@ function render(message) {
   $("#rows").replaceChildren(...data.items.map(renderRow));
   $("#empty").hidden = data.items.length > 0;
   const done = view === "pending" && !data.pending && !(reason === "duplicate" && $("#include-reviewed").checked);
-  $("#empty h2").textContent = done ? "当前区间暂无待复核交易" : "没有符合条件的交易";
-  $("#empty p").textContent = done ? "切换到「全部明细」查看已分类的交易。" :
-    view === "large" ? "试试更低的金额门槛，或调整搜索和日期范围。" : "试试其他关键词，或放宽筛选条件和日期范围。";
+  $("#empty h2").textContent = done ? tr("当前区间暂无待复核交易") : tr("没有符合条件的交易");
+  $("#empty p").textContent = done ? tr("切换到「全部明细」查看已分类的交易。") :
+    view === "large" ? tr("试试更低的金额门槛，或调整搜索和日期范围。") : tr("试试其他关键词，或放宽筛选条件和日期范围。");
   $("nav").hidden = data.pages <= 1;
   $("nav span").textContent = data.page + " / " + data.pages;
   $("#prev").disabled = data.page === 1;
@@ -463,39 +461,39 @@ async function refresh(page = 1, position = 0, decision = null, scroll = false) 
   $("#selection").inert = $("#rows").inert = $("#detail").inert = $("nav").inert = true;
   $("#queue").setAttribute("aria-busy", "true");
   $("#export").disabled = true;
-  let error = "无法读取报告，请检查本地服务是否仍在运行。";
+  let error = tr("无法读取报告，请检查本地服务是否仍在运行。");
   try {
     let message = "";
     if (decision) {
-      $("#status").textContent = "正在保存…";
-      error = "未能确定保存结果，请重新读取报告。";
+      $("#status").textContent = tr("正在保存…");
+      error = tr("未能确定保存结果，请重新读取报告。");
       const path = decision.income_id ? "api/reviews/merchant" : decision.rerun ? "api/reviews/rerun" : decision.keep !== undefined ? "api/reviews/duplicate" : decision.names ? "api/reviews/contacts" : decision.fingerprint ? "api/reviews" : "api/reviews/batch";
       const response = await fetch(path, {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify(decision.rerun ? {revision: decision.revision} : decision)
       });
       if (!response.ok) {
-        error = response.status === 409 ? "列表已更新，请重新读取后再操作。" :
-          "未能保存。请检查交易类型、金额上限和写入权限，若文件已在外部修改，请重启服务。";
+        error = response.status === 409 ? tr("列表已更新，请重新读取后再操作。") :
+          tr("未能保存。请检查交易类型、金额上限和写入权限，若文件已在外部修改，请重启服务。");
         throw new Error();
       }
       if (decision.rerun) {
         const result = await response.json();
-        message = "重跑完成 · 命中 " + result.matched + " 笔，更新 " + result.updated + " 笔，保留人工锁定 " + result.locked + " 笔";
+        message = tr("重跑完成 · 命中 ") + result.matched + tr(" 笔，更新 ") + result.updated + tr(" 笔，保留人工锁定 ") + itemCount(result.locked);
         $("#audit-result").textContent = message;
       } else if (decision.income_id) {
-        message = decision.undo ? "已撤销商户抵消，恢复原始收支和复核状态" : "已抵消，差额只计一次。可在全部明细中撤销";
+        message = decision.undo ? tr("已撤销商户抵消，恢复原始收支和复核状态") : tr("已抵消，差额只计一次。可在全部明细中撤销");
       } else if (decision.keep !== undefined) {
-        message = decision.keep ? "已恢复计入，统计与导出已更新" : "已重新排除此笔重复扣款";
+        message = decision.keep ? tr("已恢复计入，统计与导出已更新") : tr("已重新排除此笔重复扣款");
       } else if (decision.names || decision.same_merchant_as || decision.ids?.length > 1 ||
           (view === "offsettable" && decision.kind === "refund")) {
         const count = (await response.json()).updated;
-        message = decision.same_merchant_as ? "已保存同商户 " + count + " 笔交易" :
-          "已将 " + count + " 笔交易转为" + directions[decision.kind || "transfer"];
+        message = decision.same_merchant_as ? tr("已保存同商户 ") + itemCount(count, " 笔交易") :
+          tr("已将 ") + itemCount(count, " 笔交易转为") + directions[decision.kind || "transfer"];
       } else {
-        message = decision.confirm && data.items[index]?.pending ? "上一笔已确认并保存" : "已保存修改";
+        message = decision.confirm && data.items[index]?.pending ? tr("上一笔已确认并保存") : tr("已保存修改");
       }
-      error = "已保存，但列表刷新失败。请重新读取报告。";
+      error = tr("已保存，但列表刷新失败。请重新读取报告。");
     }
     const response = await fetch("api/reviews?" + query, {signal: controller.signal});
     if (!response.ok) throw new Error();
@@ -531,8 +529,8 @@ function changePeriod(preset = "") {
   const reversed = from.value && to.value && from.value > to.value;
   const error = $("#date-error");
   error.hidden = !invalid && !reversed;
-  error.textContent = invalid ? "请输入完整的四位年份、月份和日期。" :
-    reversed ? "开始日期不能晚于结束日期。" : "";
+  error.textContent = invalid ? tr("请输入完整的四位年份、月份和日期。") :
+    reversed ? tr("开始日期不能晚于结束日期。") : "";
   if (!from.value && !to.value && !invalid) preset = "0";
   for (const button of presets) {
     button.setAttribute("aria-pressed", button.dataset.months === preset);
@@ -542,7 +540,7 @@ function changePeriod(preset = "") {
     ++refreshID;
     $("#export").disabled = true;
     $("#dashboard").hidden = workspace.hidden = $(".progress").hidden = true;
-    $("#summary").textContent = "导入 " + data.input + " 笔，导出 " + data.exported + " 笔有效交易。";
+    $("#summary").textContent = tr("导入 ") + data.input + tr(" 笔，导出 ") + data.exported + tr(" 笔有效交易。");
     return;
   }
   refresh();
@@ -653,21 +651,20 @@ function confirmBatch(title, summary, note, action, callback) {
 $("#batch").onclick = () => {
   const row = data.items[index];
   const target = categories[$("#category").value] + " · " + directions[$("#edit-kind").value];
-  const summary = "将「" + row.merchant + "」中原为「" +
-    categories[row.category] + " · " + directions[row.kind] + "」的 " + row.same_merchant_count +
-    " 笔交易统一保存为「" + target + "」，并确认其中的待复核项。";
-  confirmBatch("应用到同商户", summary, "范围为整份报告，包括当前日期及筛选范围以外的同类交易。跳过已确认和已排除的交易。",
-    "确认应用到 " + row.same_merchant_count + " 笔", () => save(true, true));
+  const summary = tr("将「") + row.merchant + tr("」中原为「") +
+    categories[row.category] + " · " + directions[row.kind] + tr("」的 ") + itemCount(row.same_merchant_count, " 笔交易统一保存为「") + target + tr("」，并确认其中的待复核项。");
+  confirmBatch(tr("应用到同商户"), summary, tr("范围为整份报告，包括当前日期及筛选范围以外的同类交易。跳过已确认和已排除的交易。"),
+    tr("确认应用到 ") + itemCount(row.same_merchant_count), () => save(true, true));
 };
 $("#correct-copy").onclick = () => {
   const row = data.items[index];
   const keep = row.excluded;
   const decision = {revision: data.revision, fingerprint: row.fingerprint, keep};
-  confirmBatch(keep ? "恢复计入这笔支出？" : "重新排除此笔？",
+  confirmBatch(keep ? tr("恢复计入这笔支出？") : tr("重新排除此笔？"),
     [source(row), row.time, nameOf(row), money(row)].join(" · "),
-    keep ? "确认后两笔都会计入统计和导出。可在疑似重复中勾选显示已复核记录，重新排除此笔。" :
-      "这笔将移出统计和导出，并清除手动修改的收支方向。原交易不变。",
-    keep ? "确认恢复计入" : "确认重新排除", () => refresh(data.page, index, decision));
+    keep ? tr("确认后两笔都会计入统计和导出。可在疑似重复中勾选显示已复核记录，重新排除此笔。") :
+      tr("这笔将移出统计和导出，并清除手动修改的收支方向。原交易不变。"),
+    keep ? tr("确认恢复计入") : tr("确认重新排除"), () => refresh(data.page, index, decision));
 };
 $("#cancel-batch").onclick = () => $("#batch-dialog").close();
 $("#reload").onclick = () => location.reload();
@@ -676,7 +673,7 @@ function setDownload() {
   const all = $("#export-range").value === "all";
   const query = all ? "" : periodQuery().toString();
   const count = all ? data.exported : data.period_summary.valid_count;
-  $("#scope").textContent = describeRange(all) + " · " + count + " 笔有效交易";
+  $("#scope").textContent = describeRange(all) + " · " + itemCount(count, " 笔有效交易");
   $("#download").href = "api/export/" + $("#format").value + (query ? "?" + query : "");
 }
 $("#export-range").onchange = setDownload;

@@ -1,5 +1,33 @@
+# bill-cleaner 1/1 CONTINUE
+
+## 当前进度
+
+Windows 原生桌面和兼容 Web 已完成双语升级。简体中文为默认语言，可切换到 English。两个入口共用本机报告目录下的 `ui-settings.json`。界面文字与用户输入分开处理，账单原文、报告协议、导出内容和计算口径保持不变。应用可离线使用。
+
+中文首页保留为默认入口，英文首页见 [README.en.md](README.en.md)。两页首屏各有六枚可点击徽章。Stars 由 Shields 根据公开仓库更新，其余五枚 SVG 随仓库提供。Stars 链接到公开仓库首页，分支链接到 main 的提交记录。构建、语言和许可链接指向对应说明、`go.mod` 与 `LICENSE`。未声明未经验证的发布版本或 CI 状态。
+
+## 已改文件
+
+- `internal/i18n/`、`cmd/bill-cleaner/` 增加界面词条、语言读取与原子保存、设置 API、Win32 切换和回归测试。英文 OCR 草稿支持英文收支方向，保留原始识别结果。
+- `internal/review/` 的页面、语言脚本、导入与复核交互支持中英文。动态字段单独传入，保留用户填写的账户标签、商户名和备注。两个验证脚本覆盖前端语言回归。`.gitignore` 排除本机界面和审计配置。
+- 两份首页、`docs/`、解析与导出模块说明构成 10 对文档，涵盖使用、开发、CLI、隐私、架构和统计口径。`DESKTOP_REQUIREMENTS.md` 作为历史需求存档。四张指定图片保持原文件，五枚本地徽章为 SVG。
+- 历史交接中的机器绝对路径已改成通用说明。临时验收文件、配置、账单、报告、成品及备份均不纳入提交。
+
+## 验证结果
+
+- 构建使用 `GOPROXY=off`、`GOSUMDB=off`、`GOVCS=*:off`、`GOTOOLCHAIN=local` 和 `CGO_ENABLED=0`。测试在隔离目录中使用合成样本。上轮 `scripts/check.ps1 -Benchmark` 已通过，Linux amd64 与 macOS arm64 的 CLI 交叉构建成功，未在对应系统运行。
+- CLI 和精简桌面各 8 个 Go 包全量测试与 vet 通过。启用本机 OCR 测试后，`scripts/relay-gate.ps1 -Release` 和 `-VerifyRelease` 均通过，含默认 Go 测试、静态检查、前端语法检查和 15 项 Node 测试。Windows GUI 子系统为 2，暂存版与根目录成品的 SHA-256 相同，`bill-cleaner.exe~` 与原始基线一致。
+- 正式单文件在隔离目录启动三次，验证中英切换、导入、分类、导出界面、详情、历史重开与语言持久化，未发现监听端口。上轮浏览器已验证两个 Web 入口、损坏配置回退、窄屏布局、原始字段保留及五格式导出。
+- CLI 三份样本合计导入 7 笔、排除 1 笔、待核 4 笔、有效 6 笔，净消费 185.00 元。自定义规则、两个解析样例和五种导出结构通过。
+- 20 份双语文档和需求存档共 193 处链接与图片引用，已核对仓库路径、大小写、锚点、公开网址和双语代码块。四张图片无 EXIF。两版首页本地预览在桌面宽度显示一排徽章，窄屏换行，无横向溢出。
+
+## 下一步清单
+
+在干净提交上重建并核对成品、提交版本及原备份，推送 `origin/main` 后复核远端分支与两个 GitHub 首页。无需创建 GitHub Release 或修改仓库设置。
+
+--- 以下保留历史交接说明 ---
+
 # bill-cleaner 1/1 DONE
-<!-- codex-relay-guard: 23f4889c-ce1c-4fe1-863c-76127febe4cb -->
 
 ## 当前进度
 
@@ -21,8 +49,8 @@
 - `gofmt -l .` 和 `git diff --check` 通过。Git 仅报告既有 README / relay 配置的 LF/CRLF 提示。
 - `go build -ldflags "-H=windowsgui" -o build/review-check.exe ./cmd/bill-cleaner` 通过，临时检查成品 9,722,368 字节，随后已移除临时检查文件，未替换正式成品。
 - `go test -run '^$' -bench '100K' -benchtime=1x -benchmem ./...` 通过。本窗口未运行 `-race`，此前环境在启用 cgo 前退出，未形成代码失败证据。
-- `node F:/AiCoding/Tools/codex-relay/relay.mjs check` 已执行但被现有 `relay.config.json` 拒绝，脚本要求交接首行 `3/2`，本窗口按用户指令使用 `1/1 DONE`。未修改协调文件。
-- `node F:/AiCoding/Tools/codex-relay/relay.mjs status` 显示接力状态为 `complete`，当前阶段为 2/2，窗口 6，无待启动阶段。基于此保持旧配置和接力状态不变。
+- `node relay.mjs check` 已执行但被现有 `relay.config.json` 拒绝，脚本要求交接首行 `3/2`，本窗口按用户指令使用 `1/1 DONE`。未修改协调文件。
+- `node relay.mjs status` 显示接力状态为 `complete`，当前阶段为 2/2，窗口 6，无待启动阶段。基于此保持旧配置和接力状态不变。
 - 收尾核查确认没有运行中的 `bill-cleaner` 进程，`tmp/` 匿名验收目录按历史交接保留。
 - 未接触真实账单、运行中的程序或外部网络服务。
 
@@ -35,7 +63,7 @@
 
 ## 当前进度
 
-第 6 窗已执行 `node "F:/AiCoding/Tools/codex-relay/relay.mjs" bind 6` 并成功完成项目阶段 3/3 的同窗验收。Windows 默认 GUI 构建、原生隔离 EXE、兼容 Web 回环服务和发布门禁均已完成。未添加依赖，未触碰真实账单、实际配置或运行中的非本轮实例。
+第 6 窗已执行 `node "relay.mjs" bind 6` 并成功完成项目阶段 3/3 的同窗验收。Windows 默认 GUI 构建、原生隔离 EXE、兼容 Web 回环服务和发布门禁均已完成。未添加依赖，未触碰真实账单、实际配置或运行中的非本轮实例。
 本轮收到收尾提醒后不再启动任何新任务，保留 DONE 状态和下方既有验证记录。
 
 ## 已改文件
@@ -90,7 +118,7 @@
 
 ## 下一步清单
 
-1. 收到下一绑定指令先执行指定 bind，勿复用序号或自行启动接力。仅 F:/AiCoding/WorkSpace/bill-cleaner，严格离线，保持上述四项 Go 环境，用新的隔离 LOCALAPPDATA、APPDATA 和临时目录，勿触碰真实历史、配置、运行实例、已有 exe~、relay.config.json 或 scripts/relay-gate.ps1。按本节为准，旧记录中「README 未更新」「组合仅 Windows」已过时。
+1. 收到下一绑定指令先执行指定 bind，勿复用序号或自行启动接力。仅 当前仓库，严格离线，保持上述四项 Go 环境，用新的隔离 LOCALAPPDATA、APPDATA 和临时目录，勿触碰真实历史、配置、运行实例、已有 exe~、relay.config.json 或 scripts/relay-gate.ps1。按本节为准，旧记录中「README 未更新」「组合仅 Windows」已过时。
 2. 为满足同窗验收，在下一绑定窗口复核上述 desktop 全测与 100K 基准。在同一绑定窗口执行 pwsh -NoProfile -File scripts/relay-gate.ps1 -Release。仅通过该脚本发布。检查 gofmt -l .、go vet ./...、go test -count=1 ./...、Node、go build -ldflags "-H=windowsgui" -o bill-cleaner.exe ./cmd/bill-cleaner，核实 PE GUI 子系统 2、build/relay-gui.exe 与根目录 SHA-256 相同并报告哈希。
 3. 使用 python -X utf8 tmp/release-w5-8f1da392/native-test.py ./bill-cleaner.exe 在单独临时配置下复核正式 GUI 的标签、草稿、确认、重启、撤销、单笔转账、工作集和无控制台或监听。可再验证渠道和独立收款主体分列的条件填入。完成后写四节 DONE，执行 relay.mjs check，简报成品路径与验证结果。不要自行启动新会话。
 
@@ -119,7 +147,7 @@ Go 命令设置 GOPROXY=off、GOSUMDB=off、GOVCS=*:off、GOTOOLCHAIN=local。�
 
 ## 下一步清单
 
-1. 按协调指令先执行新 bind，再读本节。仅 F:/AiCoding/WorkSpace/bill-cleaner，离线，保持四项 Go 环境和配置隔离，不触碰实际账单、设置、运行实例、exe~ 和两份协调文件。不要重复派发。
+1. 按协调指令先执行新 bind，再读本节。仅 当前仓库，离线，保持四项 Go 环境和配置隔离，不触碰实际账单、设置、运行实例、exe~ 和两份协调文件。不要重复派发。
 2. 优先更新 README.md 和 internal/exporter/README.md，说明标签优先级、独立商户配置、限定条件、0 至 72 小时、组合搜索上限、正负差额、确认撤销、五种导出字段与统计公式、Web 组合接口及用户指定的默认 GUI 入口。历史旧说明中“组合发现仅 Windows”已过时。前序交接含具体规则和上限。
 3. 在新绑定窗口同窗完成 go test -tags desktop -count=1 ./...、go test -run '^$' -bench '100K' -benchtime=1x -benchmem ./... 及 pwsh -NoProfile -File scripts/relay-gate.ps1 -Release。核实 gofmt、vet、全测、Node、go build -ldflags "-H=windowsgui" -o bill-cleaner.exe ./cmd/bill-cleaner、PE GUI 2 与暂存/根目录 SHA-256 一致。只用该脚本发布。可直接用 python -X utf8 tmp/release-w4-df1b982d/native-test.py ./bill-cleaner.exe 隔离复核成品并记录体积、工作集、无控制台与监听。完成后按约定写 DONE 和四节，执行 relay.mjs check 并汇报哈希。
 
@@ -147,10 +175,10 @@ Go 命令设置 GOPROXY=off、GOSUMDB=off、GOVCS=*:off、GOTOOLCHAIN=local。�
 
 ## 下一步清单
 
-1. 新窗口遵循协调指令，收到 bind 先执行所给新序号，不要复用旧编号。读本节、DESKTOP_REQUIREMENTS.md 和当前代码。仅 F:/AiCoding/WorkSpace/bill-cleaner，全程离线、Go 四项环境、隔离临时目录，不碰真实账单、配置、运行实例、exe~ 或两份协调文件。
+1. 新窗口遵循协调指令，收到 bind 先执行所给新序号，不要复用旧编号。读本节、DESKTOP_REQUIREMENTS.md 和当前代码。仅 当前仓库，全程离线、Go 四项环境、隔离临时目录，不碰真实账单、配置、运行实例、exe~ 或两份协调文件。
 2. 复核最后 UI 修改与双边限定条件，重点查看普通钱包提现、同一商户不同标识、错误候选和取消不落账。用临时 LOCALAPPDATA 及上述四个合成文件，参考 tmp/native-perf/smoke.py 只按本次新进程 PID 操作，检查最小窗口、名单预览、默认未勾选、组合冲突、确认与撤销、重启及导出。兼容 Web 可另起独立临时 cli 服务验证重启和撤销。更新两份 README，说明账户优先级、组合上限、商户条件、差额统计及构建入口。
 3. 本阶段同一绑定会话完成 go test -tags desktop -count=1 ./...、go test -run '^$' -bench '100K' -benchtime=1x -benchmem ./... 和 pwsh -NoProfile -File scripts/relay-gate.ps1 -Release。以用户指定默认 GUI 构建为准，完整门禁含 gofmt、vet、全量测试、Node、暂存和根目录成品构建、PE GUI 2 与 SHA-256 一致性。再用独立隔离发布版检查无控制台、无 TCP 监听、工作集和原生交互。只允许上述发布脚本更新根目录 exe。
-4. 完成后更新首行及四节，执行 node "F:/AiCoding/Tools/codex-relay/relay.mjs" check，汇报哈希。禁止自行启动新接力。
+4. 完成后更新首行及四节，执行 node "relay.mjs" check，汇报哈希。禁止自行启动新接力。
 
 ---
 
@@ -179,10 +207,10 @@ Go 命令设置 GOPROXY=off、GOSUMDB=off、GOVCS=*:off、GOTOOLCHAIN=local。�
 
 ## 下一步清单
 
-1. 新窗口按协调指令先 bind 2，再读本节、DESKTOP_REQUIREMENTS.md 和当前代码。仅 F:/AiCoding/WorkSpace/bill-cleaner，保持全离线和 Go 四项环境，绝不接触真实账单、配置、运行实例或 exe~。不重置改动，不改 relay.config.json 或 scripts/relay-gate.ps1。核对用户本轮发布参数优先于旧桌面精简发布说明。
+1. 新窗口按协调指令先 bind 2，再读本节、DESKTOP_REQUIREMENTS.md 和当前代码。仅 当前仓库，保持全离线和 Go 四项环境，绝不接触真实账单、配置、运行实例或 exe~。不重置改动，不改 relay.config.json 或 scripts/relay-gate.ps1。核对用户本轮发布参数优先于旧桌面精简发布说明。
 2. 复核组合提交与重放、商户限定条件、普通提现和无关转账防误配、原生按钮/状态与小窗布局。检查新旧测试，补齐两份 README。实际验证用临时 LOCALAPPDATA，Web 可用 -tags cli 独立临时程序 ui -no-open 只访问对应 127.0.0.1 端口。Orca 指南仅加载，未打开页面、未启动程序。临时脚本 tmp/native-perf/smoke.py 可参考其按 PID 选窗做法，样本须在 testdata 或隔离临时目录生成，不触碰用户进程。
 3. 跑完整回归、desktop 标签与 100K 基准，按用户指令在同一绑定会话执行 pwsh -NoProfile -File scripts/relay-gate.ps1 -Release，确认 gofmt、vet、全量测试、Node、默认 GUI 发布、子系统 2、暂存与根目录 SHA-256 相同。仅本次发布脚本更新根目录 exe。实际控制独立发布版复核，核对界面反馈和无控制台、无监听、工作集。若仍有问题先修复复测，不能把旧版哈希当成此次结果。
-4. 完成后首行改 # bill-cleaner 2/2 DONE，保留四节，执行 node "F:/AiCoding/Tools/codex-relay/relay.mjs" check 后结束，不自行新开窗口。
+4. 完成后首行改 # bill-cleaner 2/2 DONE，保留四节，执行 node "relay.mjs" check 后结束，不自行新开窗口。
 
 ---
 

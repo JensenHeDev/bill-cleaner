@@ -1,22 +1,29 @@
-# 模块边界与阶段验收
+# 架构与数据流
 
-## 数据流
+[中文首页](../README.md) · [English](architecture.en.md)
 
-文件 → parser 逐行回调 → model 校验与生成指纹 → engine 生成清洗结果和复核原因 → exporter 输出。CLI 与本地复核台共用模型和引擎，不在界面重复判定业务规则。
+## 一批账单如何变成报告
 
-| 阶段 | 独占写入范围 | 交付与门禁 |
-|---|---|---|
-| 1 主线 | internal/model、项目配置、文档 | 分单位金额、方向、分类、校验、稳定指纹和边界测试 |
-| 1 分流 A | internal/parser、testdata | 编码、说明行、微信/支付宝/银行 CSV 与 XLSX、脚本合成样本、流式及异常测试 |
-| 2 分流 B | internal/exporter | 四类序列化、幂等 ID、转义、写入错误与单测。只依赖 model，可在模型契约确定后独立开发 |
-| 2 主线 | internal/engine、cmd/bill-cleaner、集成测试 | 转账、±5 分钟去重、退款、JSON 规则、CLI 与十万行基准 |
-| 3 主线 | internal/review、cmd/bill-cleaner、README.md、HANDOFF.md | 仅回环复核，筛选、确认、改分类、导出和单文件验收 |
+1. [入口](../cmd/bill-cleaner)检查文件数量和总量。表格和文本交给 [parser](../internal/parser/README.md) 按内容识别。原生 PDF 和图片先经 Windows 识别，由用户核对候选行。兼容 Web 的文字 PDF 使用内嵌 PDF.js。
+2. [model](../internal/model) 统一时间、整数分、方向、来源、标签和指纹。解析器逐行同步回调，调用者遇错丢弃本批未完成的结果。
+3. [engine](../internal/engine) 在内存中按时间和金额等索引判断重复、退款、分类、转账及商户候选，保留原始凭据与复核原因。模型与引擎共同校验报告。流式解析仍需为报告和索引预留内存。
+4. [review](../internal/review) 用同一套会话和查询逻辑服务 Win32 与浏览器。日期筛选决定统计和区间导出。列表搜索、排序与翻页不改变汇总。先预览商户组合，再用当前版本确认整组。写入失败时回滚本次决定。
+5. [exporter](../internal/exporter/README.md) 按调用方给出的顺序序列化有效流水，支持 JSON、CSV、XLSX、Beancount、Personal Ledger JSON。差额行由业务层产生，导出器不再分类或去重。
 
-主线负责集成和全量验收，分流不改共享文件。每段运行 go vet ./...、go test -count=1 ./...、go build ./cmd/bill-cleaner。阶段 2 起另跑 go test -bench=. -benchmem ./...。运行环境禁止下载模块和工具链。样本只从代码生成，禁止在错误回显中打印账单原文。
+## 入口与数据所有权
 
-## 跨模块契约
+| 入口 | 交互和存储 |
+|---|---|
+| Windows 默认构建 | `main_windows.go` 创建原生控件。后台处理完成后回到窗口线程更新。直接调用复核会话，无需启动 HTTP。 |
+| Windows `desktop` | 同一原生入口，构建时排除 Web 和网络实现。脚本检查依赖和 EXE 中的资源标记。 |
+| `cli ui` | 以 `127.0.0.1` 提供嵌入页面，使用与桌面相同的批次目录。一次激活一份报告。 |
+| `cli clean / inspect / export` | 显式路径和版本化 JSON 报告。`clean` 使用命令行规则，不自动套用桌面名单。 |
+| `cli serve` | 复核独立报告，保存前检查文件是否被外部替换或修改，校验后整体替换。 |
 
-- model.Transaction 保存正数分值 AmountCents、Time、Source、Kind、Category、Merchant、Description、Account、Reference、OriginalReference、Line、Fingerprint、Confidence（0–100）。分数用整数，未知分类为 other。原始记录与审核决定分开保存。
-- parser.ParseFile(path string, emit func(model.Transaction) error) error 同步交付，支持回调终止。格式或行错误从调用方返回，CLI 遇错不发布半成品。
-- exporter.Write(w io.Writer, format string, txs []model.Transaction) error 支持 json、csv、beancount、ledger。引擎与复核层负责决定哪些记录进入导出，导出器不改动输入。
-- CLI 以带复核信息的 JSON 文件保存清洗结果，导出时投影成标准流水。复核页只显示疑似重复、低置信度和退款项，导出包含其余有效记录。
+桌面和 `ui` 首次发布 `<批次>.json` 及对应 `.jsonl`。打开时重放复核记录，初始报告不包含后续操作。独立 `serve` 直接保存到传入报告。两种保存方式不能互换。应用设置采用同目录临时文件写入后替换。程序不提供跨进程写锁。
+
+## 界面语言
+
+[internal/i18n](../internal/i18n) 处理语言值、原生模板、诊断和来源编号。[Web 词典](../internal/review/web/i18n.js) 在应用脚本前加载。首次翻译静态页面和模板，动态内容在渲染点传参。两端共用 `ui-settings.json`，默认 `zh-CN`，另支持 `en-US`。语言设置不进入流水指纹、报告版本、复核计算或导出字段。
+
+[技术选型](ADR-001-tech-stack.md) · [开发与验证](development.md) · [隐私与安全](privacy.md)

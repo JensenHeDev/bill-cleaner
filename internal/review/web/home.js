@@ -30,14 +30,14 @@ function element(tag, text, className) {
 function renderFiles() {
   const total = files.reduce((n, item) => n + item.size, 0);
   $("#selection").hidden = !files.length;
-  $("#count").textContent = "已选 " + files.length + " 个文件 · " + size(total);
+  $("#count").textContent = tr("已选 {0} 个文件 · {1}", files.length, size(total));
   $("#clean").disabled = !files.length || busy;
-  $(".choose").textContent = files.length ? "继续添加" : "选择文件";
+  $(".choose").textContent = files.length ? tr("继续添加") : tr("选择文件");
   $("#list").replaceChildren(...files.map((file, i) => {
     const row = document.createElement("li");
-    const ext = file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1].toLowerCase() || "文件";
+    const ext = file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1].toLowerCase() || tr("文件");
     const remove = element("button", "×");
-    remove.setAttribute("aria-label", "移除 " + file.name);
+    remove.setAttribute("aria-label", tr("移除 ") + file.name);
     remove.onclick = () => {
       accountLabels.delete(file);
       files.splice(i, 1);
@@ -48,10 +48,10 @@ function renderFiles() {
     const account = document.createElement("input");
     account.type = "text";
     account.className = "file-account";
-    account.setAttribute("aria-label", file.name + " 的账户标签（选填）");
+    account.setAttribute("aria-label", file.name + tr(" 的账户标签（选填）"));
     account.autocomplete = "off";
     account.value = accountLabels.get(file) || "";
-    account.placeholder = "账户标签（选填）";
+    account.placeholder = tr("账户标签（选填）");
     account.oninput = () => accountLabels.set(file, account.value);
     row.append(element("span", ext.toUpperCase(), "format-" + ext), element("span", file.name, "name"),
       element("span", size(file.size), "size"), account, remove);
@@ -65,7 +65,7 @@ function addFiles(incoming) {
   let skipped = false;
   for (const file of incoming) {
     if (!file.size) {
-      problem("第 " + (next.length + 1) + " 个文件为空，请选择含有交易明细的文件。");
+      problem(tr("第 {0} 个文件", next.length + 1) + tr("为空，请选择含有交易明细的文件。"));
       return;
     }
     if (next.some(f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified)) {
@@ -75,12 +75,12 @@ function addFiles(incoming) {
     next.push(file);
   }
   if (next.length > 32 || next.reduce((n, file) => n + file.size, 0) > 64 * 1024 * 1024) {
-    problem("本次添加超出限制。每批最多 32 个文件，合计 64 MiB，请分批导入。");
+    problem(tr("本次添加超出限制。每批最多 32 个文件，合计 64 MiB，请分批导入。"));
     return;
   }
   files.splice(0, files.length, ...next);
   renderFiles();
-  problem(skipped ? "已跳过名称、大小和修改时间均相同的文件。如需同时导入，请先重命名。" : "");
+  problem(skipped ? tr("已跳过名称、大小和修改时间均相同的文件。如需同时导入，请先重命名。") : "");
 }
 
 drop.onclick = () => picker.click();
@@ -113,8 +113,8 @@ function askPassword(index, retry) {
   return new Promise(resolve => {
     const dialog = $("#pdf-password");
     const input = $("#pdf-key");
-    $("#password-prompt").textContent = "第 " + index + " 个文件" +
-      (retry ? "的打开密码有误，请重新输入。" : "需要密码才能读取。");
+    $("#password-prompt").textContent = tr("第 {0} 个文件", index) +
+      (retry ? tr("的打开密码有误，请重新输入。") : tr("需要密码才能读取。"));
     input.setAttribute("aria-invalid", String(retry));
     input.value = "";
     dialog.returnValue = "";
@@ -143,28 +143,28 @@ async function prepareFiles() {
     const head = new TextDecoder().decode(prefix);
     const signature = String.fromCharCode(...prefix.subarray(0, 12));
     if (head.trimStart().startsWith("%PDF-")) {
-      $("#hint").textContent = "正在读取第 " + index + " 个文件…";
+      $("#hint").textContent = tr("正在读取第 ") + index + tr(" 个文件…");
       const { pdfStatement } = await import("/statement-pdf.mjs");
       try {
         statement = await pdfStatement(file, retry => askPassword(index, retry), (page, pages) => {
-          $("#hint").textContent = "第 " + index + " 个文件 · 读取 PDF 第 " + page + " / " + pages + " 页";
+          $("#hint").textContent = tr("第 {0} 个文件 · 读取 PDF 第 {1} / {2} 页", index, page, pages);
         }, index);
       } catch (err) {
-        throw new Error("第 " + index + " 个文件，" + err.message);
+        throw new Error(tr("第 {0} 个文件", index) + tr("，") + uiMessage(err.message));
       }
     }
     if (/^(?:\x89PNG\r\n\x1a\n|\xff\xd8\xff|BM....\x00\x00\x00\x00|RIFF....WEBP|....ftypavif)/s.test(signature)) {
-      $("#hint").textContent = "第 " + index + " 个文件 · 正在识别图片…";
+      $("#hint").textContent = tr("第 {0} 个文件", index) + tr(" · 正在识别图片…");
       const {imageStatement} = await import("/image-import.mjs");
       try {
         statement = await imageStatement(file, index);
       } catch (err) {
-        const reason = err.message === "已取消核对图片。" ? err.message : "图片无法解码，请检查文件或另存为 PNG。";
-        throw new Error("第 " + index + " 个文件，" + reason);
+        const reason = err.message === "已取消核对图片。" ? tr(err.message) : tr("图片无法解码，请检查文件或另存为 PNG。");
+        throw new Error(tr("第 {0} 个文件", index) + tr("，") + reason);
       }
     }
     bytes += statement.size;
-    if (bytes > 64 * 1024 * 1024) throw new Error("转换后的账单超过 64 MiB，请分批导入。");
+    if (bytes > 64 * 1024 * 1024) throw new Error(tr("转换后的账单超过 64 MiB，请分批导入。"));
     // Preserve the original basename even when PDF conversion created a temporary CSV.
     const label = accountLabels.get(file)?.trim();
     if (label) form.append("account_label", label);
@@ -178,25 +178,25 @@ async function start(path) {
   if (busy) return;
   busy = true;
   problem("");
-  $("#hint").textContent = importing ? "正在本机读取并清洗账单…" : "正在打开报告…";
+  $("#hint").textContent = importing ? tr("正在本机读取并清洗账单…") : tr("正在打开报告…");
   $(".import-layout").inert = true;
-  $("#exit").disabled = true;
+  $("#language-settings").disabled = $("#exit").disabled = true;
   $("#clean").disabled = true;
-  let message = "本机服务连接中断，请重新打开程序。";
+  let message = tr("本机服务连接中断，请重新打开程序。");
   try {
     let body;
     if (importing) {
       try {
         body = await prepareFiles();
       } catch (err) {
-        message = /^[第转]/.test(err.message) ? err.message : "无法在本机读取文件，请重新选择。";
+        message = /^(?:[第转]|File [0-9]+|Converted statements)/.test(err.message) ? err.message : tr("无法在本机读取文件，请重新选择。");
         throw err;
       }
-      $("#hint").textContent = "正在本机清洗账单…";
+      $("#hint").textContent = tr("正在本机清洗账单…");
     }
     const response = await fetch(path, {method: "POST", headers: {"X-Bill-Cleaner": "local"}, body});
     if (!response.ok) {
-      message = await response.text();
+      message = uiMessage((await response.text()).trim());
       throw new Error();
     }
     const result = await response.json();
@@ -204,8 +204,8 @@ async function start(path) {
   } catch {
     busy = false;
     $(".import-layout").inert = false;
-    $("#exit").disabled = false;
-    $("#hint").textContent = "原始文件保持不变";
+    $("#language-settings").disabled = $("#exit").disabled = false;
+    $("#hint").textContent = tr("原始文件保持不变");
     $("#clean").disabled = !files.length;
     problem(message);
   }
@@ -223,8 +223,8 @@ let confirmedIDs = [];
 clearHistory.onclick = () => {
   if (busy || !historyItems.length) return;
   confirmedIDs = historyItems.map(item => item.id);
-  $("#clear-history-scope").textContent = "将永久删除本机全部 " + confirmedIDs.length +
-    " 批报告及对应的复核记录" + (confirmedIDs.length > shown ? "，包括尚未展开的报告" : "") + "。此操作无法撤销。";
+  $("#clear-history-scope").textContent = tr("将永久删除本机全部 ") + confirmedIDs.length +
+    tr(" 批报告及对应的复核记录") + (confirmedIDs.length > shown ? tr("，包括尚未展开的报告") : "") + tr("。此操作无法撤销。");
   clearDialog.showModal();
 };
 cancelClear.onclick = () => clearDialog.close();
@@ -232,9 +232,9 @@ clearDialog.oncancel = event => { if (busy) event.preventDefault(); };
 confirmClear.onclick = async () => {
   if (busy || !clearDialog.open || !confirmedIDs.length) return;
   busy = true;
-  confirmClear.disabled = cancelClear.disabled = $("#exit").disabled = true;
-  confirmClear.textContent = "正在清空…";
-  let message = "无法确认清空结果，请检查本地报告列表。";
+  confirmClear.disabled = cancelClear.disabled = $("#language-settings").disabled = $("#exit").disabled = true;
+  confirmClear.textContent = tr("正在清空…");
+  let message = tr("无法确认清空结果，请检查本地报告列表。");
   let success = false;
   try {
     const response = await fetch("/api/history/clear", {
@@ -244,10 +244,10 @@ confirmClear.onclick = async () => {
     });
     if (response.ok) {
       const result = await response.json();
-      message = "已清空 " + result.cleared + " 批本地账单和复核记录。";
+      message = tr("已清空 ") + result.cleared + tr(" 批本地账单和复核记录。");
       success = true;
     } else {
-      message = (await response.text()).trim() || message;
+      message = uiMessage((await response.text()).trim()) || message;
     }
   } catch {
     // A lost response can follow a successful delete. Never retry automatically.
@@ -256,8 +256,8 @@ confirmClear.onclick = async () => {
   shown = 5;
   await loadHistory();
   busy = false;
-  confirmClear.disabled = cancelClear.disabled = $("#exit").disabled = false;
-  confirmClear.textContent = "确认清空";
+  confirmClear.disabled = cancelClear.disabled = $("#language-settings").disabled = $("#exit").disabled = false;
+  confirmClear.textContent = tr("确认清空");
   clearDialog.close();
   historyStatus.classList.toggle("failure", !success);
   historyStatus.textContent = message;
@@ -268,10 +268,10 @@ confirmClear.onclick = async () => {
 function historyList() {
   clearHistory.disabled = !historyItems.length;
   $("#history-note").textContent = historyItems.length ?
-    "共 " + historyItems.length + " 批，按导入时间排列。" : "清洗后，报告会自动保存在这台电脑上。";
+    tr("共 ") + historyItems.length + tr(" 批，按导入时间排列。") : tr("清洗后，报告会自动保存在这台电脑上。");
   $("#history").replaceChildren(...historyItems.slice(0, shown).map(item => {
     const open = document.createElement("button");
-    open.append(element("time", item.time), element("span", "继续复核"));
+    open.append(element("time", item.time), element("span", tr("继续复核")));
     open.onclick = () => start("/api/open/" + item.id);
     return open;
   }));
@@ -287,7 +287,7 @@ async function loadHistory() {
   } catch {
     historyItems = [];
     historyList();
-    $("#history-note").textContent = "无法读取本地报告，请重新打开程序。";
+    $("#history-note").textContent = tr("无法读取本地报告，请重新打开程序。");
   }
 }
 window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });

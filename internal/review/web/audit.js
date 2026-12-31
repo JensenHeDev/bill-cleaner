@@ -11,7 +11,7 @@ function annotation() {
 
 function tagPreview() {
   const {tags} = annotation();
-  const error = tags.length > 16 || tags.some(t => [...t].length > 32) ? "最多 16 个标签，每个不超过 32 个字。" : "";
+  const error = tags.length > 16 || tags.some(t => [...t].length > 32) ? tr("最多 16 个标签，每个不超过 32 个字。") : "";
   $("#tags").setCustomValidity(error);
   $("#tag-preview").textContent = error || tags.map(t => "#" + t).join("　");
 }
@@ -33,10 +33,10 @@ $("#note").oninput = $("#tags").oninput = () => { tagPreview(); updateActions();
   const word = $("#rule-word"), field = $("#rule-field"), category = $("#rule-category"), kind = $("#rule-kind");
   const status = $("#rule-status");
   const fromKind = $("#rule-from");
-  fromKind.replaceChildren(new Option("所有方向", ""), ...Object.entries(directions).map(([key, label]) => new Option(label, key)));
+  fromKind.replaceChildren(new Option(tr("所有方向"), ""), ...Object.entries(directions).map(([key, label]) => new Option(label, key)));
   let rules = [], editing = -1, busy = false;
   for (const [select, map] of [[category, categories], [kind, directions]]) {
-    select.replaceChildren(new Option("保留导入值", ""), ...Object.entries(map).map(([key, label]) => new Option(label, key)));
+    select.replaceChildren(new Option(tr("保留导入值"), ""), ...Object.entries(map).map(([key, label]) => new Option(label, key)));
   }
 
   async function requestRules(next) {
@@ -55,7 +55,7 @@ $("#note").oninput = $("#tags").oninput = () => { tagPreview(); updateActions();
     kind.value = r?.kind || "";
     category.value = r?.category || "";
     $("#rule-cancel").hidden = !r;
-    $("#rule-save").textContent = r ? "保存第 " + (i + 1) + " 条修改" : "添加并保存";
+    $("#rule-save").textContent = r ? tr("保存第 {0} 条修改", i + 1) : tr("添加并保存");
     if (r) word.focus();
   }
 
@@ -72,21 +72,21 @@ $("#note").oninput = $("#tags").oninput = () => { tagPreview(); updateActions();
       function action(label, handler) {
         const b = document.createElement("button");
         b.textContent = label;
-        b.setAttribute("aria-label", label + "第 " + (i + 1) + " 条规则");
+        b.setAttribute("aria-label", label + tr("第 {0} 条规则", i + 1));
         b.onclick = handler;
         li.append(b);
       }
-      if (i) action("上移", () => {
+      if (i) action(tr("上移"), () => {
         const next = rules.slice();
         [next[i - 1], next[i]] = [next[i], next[i - 1]];
         storeRules(next);
       });
-      action("编辑", () => edit(i));
-      action("删除", () => confirmBatch("删除这条规则？", info.firstChild.textContent,
-        "保存后不再用于新账单。重跑当前报告后，未锁定的交易会重新匹配。", "确认删除", () => storeRules(rules.filter((_, j) => j !== i))));
+      action(tr("编辑"), () => edit(i));
+      action(tr("删除"), () => confirmBatch(tr("删除这条规则？"), info.firstChild.textContent,
+        tr("保存后不再用于新账单。重跑当前报告后，未锁定的交易会重新匹配。"), tr("确认删除"), () => storeRules(rules.filter((_, j) => j !== i))));
       return li;
     }));
-    if (!rules.length) list.textContent = "还没有规则。也可以在交易详情里直接保存。";
+    if (!rules.length) list.textContent = tr("还没有规则。也可以在交易详情里直接保存。");
   }
 
   function loading(value) {
@@ -100,20 +100,20 @@ $("#note").oninput = $("#tags").oninput = () => { tagPreview(); updateActions();
 
   async function storeRules(next) {
     if (busy) return;
-    if (next.length > 128) { status.textContent = "本机最多保存 128 条规则。"; return; }
+    if (next.length > 128) { status.textContent = tr("本机最多保存 128 条规则。"); return; }
     loading(true);
     try {
       rules = await requestRules(next);
       edit(-1);
       renderRules();
-      status.textContent = "已保存到本机。重跑后更新当前报告。";
-    } catch { status.textContent = "保存失败，请检查本机配置目录。"; }
+      status.textContent = tr("已保存到本机。重跑后更新当前报告。");
+    } catch { status.textContent = tr("保存失败，请检查本机配置目录。"); }
     finally { loading(false); }
   }
   $("#open-rules").onclick = async () => {
     if (busy) return;
     loading(true);
-    status.textContent = "正在读取本机规则…";
+    status.textContent = tr("正在读取本机规则…");
     $("#rule-list").replaceChildren();
     dialog.showModal();
     try {
@@ -124,14 +124,14 @@ $("#note").oninput = $("#tags").oninput = () => { tagPreview(); updateActions();
       loading(false);
       word.focus({preventScroll: true});
     } catch {
-      status.textContent = "无法读取规则，请检查本机配置文件。";
+      status.textContent = tr("无法读取规则，请检查本机配置文件。");
       busy = false;
       $("#close-rules").disabled = false;
     }
   };
   $("#rule-save").onclick = () => {
     if (!word.value.trim() || (!category.value && !kind.value)) {
-      status.textContent = "请填写关键词，并选择分类或收支类型。";
+      status.textContent = tr("请填写关键词，并选择分类或收支类型。");
       return;
     }
     const next = rules.slice();
@@ -145,14 +145,14 @@ $("#note").oninput = $("#tags").oninput = () => { tagPreview(); updateActions();
     const rule = {from_kind: row.base_kind, field: row.merchant ? "exact" : "description", keyword: row.merchant || row.description,
       category: $("#category").value, kind: $("#edit-kind").value};
     const say = text => { if (data.items[index] === row) $("#rule-saved").textContent = text; };
-    if ([...rule.keyword].length > 128) {say("匹配内容超过 128 字，请在整理规则中选择较短的关键词。"); return;}
+    if ([...rule.keyword].length > 128) {say(tr("匹配内容超过 128 字，请在整理规则中选择较短的关键词。")); return;}
     busy = button.disabled = true;
     try {
       const existing = await requestRules();
       const next = existing.filter(r => !(r.from_kind === rule.from_kind && r.field === rule.field && r.keyword.toLowerCase().trim() === rule.keyword.toLowerCase()));
       await requestRules([rule, ...next]);
-      say("已保存为首条规则，仅对原方向为" + directions[rule.from_kind] + "的记录" + (row.merchant ? "按对方全名" : "按摘要包含") + "匹配。此笔编辑仍需单独保存。");
-    } catch {say("未保存，请检查本机配置或 128 条规则上限。");}
+      say(tr("已保存为首条规则，仅对原方向为") + directions[rule.from_kind] + tr("的记录") + (row.merchant ? tr("按对方全名") : tr("按摘要包含")) + tr("匹配。此笔编辑仍需单独保存。"));
+    } catch {say(tr("未保存，请检查本机配置或 128 条规则上限。"));}
     finally {busy = button.disabled = false;}
   };
 
@@ -161,13 +161,13 @@ $("#note").oninput = $("#tags").oninput = () => { tagPreview(); updateActions();
     const row = data.items[index];
     if (row && (annotationChanged(row) || row.kind !== $("#edit-kind").value || row.category !== $("#category").value)) {
       if (dialog.open) dialog.close();
-      $("#status").textContent = "请先保存此笔修改或撤销选择，再重跑。";
+      $("#status").textContent = tr("请先保存此笔修改或撤销选择，再重跑。");
       $("#status").scrollIntoView({block: "center"});
       return;
     }
-    confirmBatch("重跑整份报告？", "按已保存的本机规则和本人、联系人全名重新整理，包含当前区间以外的交易。",
-      "保留手工修改、已确认和已排除记录。删除规则后，原自动结果恢复到导入值并重新匹配。重复与退款关联保持不变。",
-      "确认重跑", () => {
+    confirmBatch(tr("重跑整份报告？"), tr("按已保存的本机规则和本人、联系人全名重新整理，包含当前区间以外的交易。"),
+      tr("保留手工修改、已确认和已排除记录。删除规则后，原自动结果恢复到导入值并重新匹配。重复与退款关联保持不变。"),
+      tr("确认重跑"), () => {
         if (dialog.open) dialog.close();
         refresh(1, 0, {rerun: true, revision});
       });

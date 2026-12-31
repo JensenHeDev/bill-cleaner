@@ -2,7 +2,7 @@
 
 function merchantEffect(delta) {
   const signed = (delta > 0 ? "+" : delta < 0 ? "−" : "") + Math.floor(Math.abs(delta) / 100) + "." + String(Math.abs(delta) % 100).padStart(2, "0");
-  return (delta > 0 ? "立减金优惠净收益 " : delta < 0 ? "手续费 " : "无差额 ") + signed + " 元";
+  return (delta > 0 ? tr("立减金优惠净收益 ") : delta < 0 ? tr("手续费 ") : tr("无差额 ")) + signed + tr(" 元");
 }
 
 // One suggestion can appear on several rows. Commit only the two displayed
@@ -12,25 +12,25 @@ function showOffset(row) {
   const pair = row.merchant_pair;
   const single = $("#single-transfer");
   single.hidden = !!pair || row.excluded || !["expense","income"].includes(row.kind);
-  single.onclick = () => confirmBatch("只把此笔记为内部转账？", [source(row), row.time, nameOf(row), money(row)].join(" · "),
-    "仅修改此笔，不配对、不另计差额。", "确认单笔转账", () =>
+  single.onclick = () => confirmBatch(tr("只把此笔记为内部转账？"), [source(row), row.time, nameOf(row), money(row)].join(" · "),
+    tr("仅修改此笔，不配对、不另计差额。"), tr("确认单笔转账"), () =>
       refresh(data.page, index, {revision: data.revision, ids: [row.fingerprint], kind: "transfer", confirm: true}));
   $("#offset-detail").hidden = !peer && !pair;
   if (!peer && !pair) return;
   const merchant = peer?.type === "merchant_difference";
   $("#refund-income").hidden = !!pair || merchant;
-  $("#transfer-pair").textContent = pair ? "撤销商户抵消" : merchant ? "核对并抵消…" : "两笔转内部转账";
-  $("#offset-title").textContent = pair ? "已确认商户抵消" : merchant ? "立减金/商户差额候选" : "可抵消 · ";
+  $("#transfer-pair").textContent = pair ? tr("撤销商户抵消") : merchant ? tr("核对并抵消…") : tr("两笔转内部转账");
+  $("#offset-title").textContent = pair ? tr("已确认商户抵消") : merchant ? tr("立减金/商户差额候选") : tr("可抵消 · ");
   if (pair || merchant) {
     const delta = (pair || peer).delta_cents;
     const effect = merchantEffect(delta);
     const leg = t => [source(t), t.time, nameOf(t), currency(t.amount), t.merchant && t.description].filter(Boolean).join(" · ");
     const out = row.base_kind === "expense";
-    const summary = pair ? "原" + directions[row.base_kind] + " · " + leg(row) :
-      "付款 → " + leg(out ? row : peer) + "\n到账 ← " + leg(out ? peer : row);
+    const summary = pair ? tr("原") + directions[row.base_kind] + " · " + leg(row) :
+      tr("付款 → ") + leg(out ? row : peer) + tr("\n到账 ← ") + leg(out ? peer : row);
     $("#offset-peer").textContent = effect;
     $("#offset-time").textContent = summary;
-    $("#offset-hint").textContent = pair ? "已锁定整组。请先撤销再单独修改。" : peer.hint;
+    $("#offset-hint").textContent = pair ? tr("已锁定整组。请先撤销再单独修改。") : tr(peer.hint);
     const decision = {revision: data.revision, delta_cents: delta, confirm: true, undo: !!pair,
       expense_id: pair ? (out ? row.fingerprint : pair.peer) : peer.expense_id,
       income_id: pair ? (out ? pair.peer : row.fingerprint) : peer.income_id,
@@ -39,14 +39,14 @@ function showOffset(row) {
       decision.expense_ids = pair.payments;
       delete decision.expense_id;
     }
-    $("#transfer-pair").onclick = () => confirmBatch(pair ? "撤销整组抵消？" : "确认商户差额？", summary,
-      pair ? "恢复整组原始收支与复核状态，取消" + effect : "原金额转为内部转账，到账日只计一次" + effect,
-      pair ? "确认撤销" : "确认抵消", () => refresh(data.page, index, decision));
+    $("#transfer-pair").onclick = () => confirmBatch(pair ? tr("撤销整组抵消？") : tr("确认商户差额？"), summary,
+      pair ? tr("恢复整组原始收支与复核状态，取消") + effect : tr("原金额转为内部转账，到账日只计一次") + effect,
+      pair ? tr("确认撤销") : tr("确认抵消"), () => refresh(data.page, index, decision));
     return;
   }
   const expense = row.kind === "expense" ? row : peer;
   const income = row.kind === "income" ? row : peer;
-  $("#offset-peer").textContent = "另一笔" + directions[peer.kind] + " · " + nameOf(peer) + "  " + money(peer);
+  $("#offset-peer").textContent = tr("另一笔") + directions[peer.kind] + " · " + nameOf(peer) + "  " + money(peer);
   $("#offset-time").textContent = peer.time + " · " + source(peer) +
     (peer.merchant && peer.description ? " · " + peer.description : "");
   const cents = value => BigInt(value.replace(".", ""));
@@ -55,15 +55,15 @@ function showOffset(row) {
   const delta = magnitude.slice(0, -2) + "." + magnitude.slice(-2);
   const stamp = item => Date.parse(item.time.replace(" ", "T") + "+08:00");
   const comparison = distance({difference: delta, gap_seconds: Math.abs(stamp(row) - stamp(peer)) / 1000});
-  $("#offset-hint").textContent = comparison + "。" + peer.hint + "转退款只改收入，按「" + categories[expense.category] + "」冲减消费。";
-  const summary = nameOf(expense) + " " + money(expense) + " 与 " + nameOf(income) + " " + money(income) + "，" + comparison + "。";
-  $("#transfer-pair").onclick = () => confirmBatch("将两笔记为内部转账？", summary,
-    "两笔都会移出收入和消费。区间净结余" + (diff === 0n ? "不变。" : (diff > 0n ? "增加 " : "减少 ") + currency(delta) + "。"),
-    "确认两笔互转", () => refresh(data.page, index, {
+  $("#offset-hint").textContent = comparison + tr("。") + tr(peer.hint) + tr("转退款只改收入，按「") + categories[expense.category] + tr("」冲减消费。");
+  const summary = nameOf(expense) + " " + money(expense) + tr(" 与 ") + nameOf(income) + " " + money(income) + tr("，") + comparison + tr("。");
+  $("#transfer-pair").onclick = () => confirmBatch(tr("将两笔记为内部转账？"), summary,
+    tr("两笔都会移出收入和消费。区间净结余") + (diff === 0n ? tr("不变。") : (diff > 0n ? tr("增加 ") : tr("减少 ")) + currency(delta) + tr("。")),
+    tr("确认两笔互转"), () => refresh(data.page, index, {
       revision: data.revision, ids: [row.fingerprint, peer.fingerprint], kind: "transfer", confirm: true
     }));
-  $("#refund-income").onclick = () => confirmBatch("将这笔收入改为退款？", summary,
-    "只修改收入，按「" + categories[expense.category] + "」冲减消费，不新增自动退款关联。", "确认转为退款",
+  $("#refund-income").onclick = () => confirmBatch(tr("将这笔收入改为退款？"), summary,
+    tr("只修改收入，按「") + categories[expense.category] + tr("」冲减消费，不新增自动退款关联。"), tr("确认转为退款"),
     () => refresh(data.page, index, {
       revision: data.revision, ids: [income.fingerprint], category: expense.category, kind: "refund", confirm: true
     }));
@@ -77,11 +77,11 @@ function selectableRow(button, row) {
   const box = document.createElement("input");
   box.type = "checkbox";
   box.value = row.fingerprint;
-  box.setAttribute("aria-label", "选择" + nameOf(row) + " " + row.time + " " + money(row));
+  box.setAttribute("aria-label", tr("选择") + nameOf(row) + " " + row.time + " " + money(row));
   box.onchange = () => {
     const rows = selectedRows();
     $("#selection").hidden = !rows.length;
-    $("#selected-count").textContent = "已选 " + rows.length + " 笔";
+    $("#selected-count").textContent = tr("已选 {0} 笔", rows.length);
     $("#refund-selected").disabled = !rows.some(item => item.kind === "income");
   };
   label.append(box);
@@ -98,11 +98,11 @@ function applySelection(kind) {
   const rows = selectedRows().filter(row => kind === "transfer" || row.kind === "income");
   if (!rows.length) return;
   const ids = rows.map(row => row.fingerprint);
-  const description = kind === "transfer" ? "已勾选的 " : "已勾选的收入共 ";
+  const description = kind === "transfer" ? tr("已勾选的 ") : tr("已勾选的收入共 ");
   const decision = {revision: data.revision, ids, kind, confirm: true};
-  confirmBatch("批量抵消", description + ids.length + " 笔将转为" + directions[kind] + "。",
-    "保留各笔原分类，同时确认其中的待复核项。未勾选的配对交易不会修改。",
-    "确认修改 " + ids.length + " 笔", () => refresh(data.page, index, decision));
+  confirmBatch(tr("批量抵消"), description + itemCount(ids.length, " 笔将转为") + directions[kind] + tr("。"),
+    tr("保留各笔原分类，同时确认其中的待复核项。未勾选的配对交易不会修改。"),
+    tr("确认修改 ") + itemCount(ids.length), () => refresh(data.page, index, decision));
 }
 $("#transfer-selected").onclick = () => applySelection("transfer");
 $("#refund-selected").onclick = () => applySelection("refund");
@@ -125,21 +125,21 @@ $("#refund-selected").onclick = () => applySelection("refund");
     saving = true;
     busy(true);
     $("#close-lists").disabled = true;
-    merchantStatus.textContent = "正在保存…";
+    merchantStatus.textContent = tr("正在保存…");
     clearTimeout(timer);
     controller?.abort();
     selection = null;
     try {
       const response = await fetch(merchantPath, {method:"POST", headers, body:JSON.stringify({merchants:merchantNames.value})});
       if (!response.ok) {
-        merchantStatus.textContent = response.status === 400 ? "请核对全名和限定条件。全名最多 64 字，标识 2 至 64 字，同名条件须一致，最多 256 项。" : "未能保存，请检查写入权限。";
+        merchantStatus.textContent = response.status === 400 ? tr("请核对全名和限定条件。全名最多 64 字，标识 2 至 64 字，同名条件须一致，最多 256 项。") : tr("未能保存，请检查写入权限。");
         return;
       }
       await refresh(data.page, index);
       update(0);
-      merchantStatus.textContent = "商户名单已保存，未改账。请在「可抵消 · 商户组合」中核对。";
+      merchantStatus.textContent = tr("商户名单已保存，未改账。请在「可抵消 · 商户组合」中核对。");
     } catch {
-      merchantStatus.textContent = "未能确定保存结果，请重新打开名单核对。";
+      merchantStatus.textContent = tr("未能确定保存结果，请重新打开名单核对。");
     } finally {
       saving = false;
       busy(false);
@@ -174,7 +174,7 @@ $("#refund-selected").onclick = () => applySelection("refund");
     for (const group of groups) {
       group.tags.replaceChildren(...group.names.map(name => {
         selected.add(name.toLowerCase());
-        return action(name + " ×", "移除 " + name, () => {
+        return action(name + " ×", tr("移除 ") + name, () => {
           group.names = group.names.filter(n => n !== name);
           renderEditor();
           group.input.focus();
@@ -189,15 +189,15 @@ $("#refund-selected").onclick = () => applySelection("refund");
       const info = document.createElement("span");
       info.textContent = s.name;
       const counts = document.createElement("small");
-      counts.textContent = "收入 " + s.incoming + " 笔 · 支出 " + s.outgoing + " 笔" + (s.transfer_hint ? " · 有转账线索" : "");
+      counts.textContent = tr("收入 ") + s.incoming + tr(" 笔 · 支出 ") + itemCount(s.outgoing) + (s.transfer_hint ? tr(" · 有转账线索") : "");
       info.append(counts);
       row.append(info, ...groups.map((group, i) => {
-        const label = i ? "联系人" : "本人";
-        return action("+ " + label, "将" + s.name + "加入" + label, () => add(group, s.name));
+        const label = i ? tr("联系人") : tr("本人");
+        return action("+ " + label, tr("将") + s.name + tr("加入") + label, () => add(group, s.name));
       }));
       return row;
     }));
-    if (!available.length) list.textContent = "暂无更多建议，可在下方添加名称。";
+    if (!available.length) list.textContent = tr("暂无更多建议，可在下方添加名称。");
   }
 
   function add(group, name = "") {
@@ -210,17 +210,17 @@ $("#refund-selected").onclick = () => applySelection("refund");
   }
 
   function showMatches(result, names, exact) {
-    preview.textContent = "共命中 " + result.total_count + " 笔 · 已转账 " + result.transfer_count + " 笔 · 待处理 " + result.matched_count + " 笔";
+    preview.textContent = tr("共命中 ") + result.total_count + tr(" 笔 · 已转账 ") + result.transfer_count + tr(" 笔 · 待处理 ") + itemCount(result.matched_count);
     $("#preview-sum").textContent = result.matched_count ?
-      "待处理净额 " + currency(result.net_balance) + "（收入 " + currency(result.income) + "，支出 " + currency(result.expense) +
-      "）" + (result.confirmed_count ? "，含已复核 " + result.confirmed_count + " 笔" : "") :
-      result.total_count ? "命中的记录均已是内部转账，无需重复应用。" : "没有匹配的往来。请核对名称，或尝试扩大匹配。";
+      tr("待处理净额 ") + currency(result.net_balance) + tr("（收入 ") + currency(result.income) + tr("，支出 ") + currency(result.expense) +
+      tr("）") + (result.confirmed_count ? tr("，含已复核 ") + itemCount(result.confirmed_count) : "") :
+      result.total_count ? tr("命中的记录均已是内部转账，无需重复应用。") : tr("没有匹配的往来。请核对名称，或尝试扩大匹配。");
     if (!result.matched_count) return;
     const list = $("#preview-rows");
     list.replaceChildren(...result.items.map(row => {
       const item = document.createElement("li");
       const identity = document.createElement("span");
-      identity.textContent = nameOf(row) + (row.confirmed ? " · 已复核" : "");
+      identity.textContent = nameOf(row) + (row.confirmed ? tr(" · 已复核") : "");
       const detail = document.createElement("small");
       detail.textContent = [row.time.slice(0, 16), source(row), row.merchant && row.description].filter(Boolean).join(" · ");
       identity.append(detail);
@@ -239,7 +239,7 @@ $("#refund-selected").onclick = () => applySelection("refund");
     $("#preview-prev").onclick = () => update(0, result.page - 1);
     $("#preview-next").onclick = () => update(0, result.page + 1);
     selection = {names, exact, revision: result.revision, expected: result.matched_count, apply: true};
-    apply.textContent = "应用互转 · " + result.matched_count + " 笔";
+    apply.textContent = tr("应用互转 · ") + itemCount(result.matched_count);
     apply.disabled = saving;
   }
 
@@ -249,21 +249,21 @@ $("#refund-selected").onclick = () => applySelection("refund");
     selection = null;
     status.textContent = $("#preview-sum").textContent = "";
     apply.disabled = true;
-    apply.textContent = "应用互转名单";
+    apply.textContent = tr("应用互转名单");
     $("#preview-detail").hidden = true;
     const names = split(groups.filter(g => scope.value === "both" || scope.value === g.key).flatMap(values).join("\n"));
     const exact = !broader.checked;
     save.disabled = groups.some(group => values(group).join("\n").length > 4096 || values(group).length > 256);
     if (save.disabled || names.length > 256) {
-      preview.textContent = "每组最多 4096 个字符，单次匹配最多 256 个名称。请减少名称或分组预览。";
+      preview.textContent = tr("每组最多 4096 个字符，单次匹配最多 256 个名称。请减少名称或分组预览。");
       return;
     }
     if (!names.length) {
-      preview.textContent = "从建议中选取或添加名称即可查看待处理收支。";
+      preview.textContent = tr("从建议中选取或添加名称即可查看待处理收支。");
       return;
     }
     const request = controller = new AbortController();
-    preview.textContent = "正在匹配整份报告…";
+    preview.textContent = tr("正在匹配整份报告…");
     timer = setTimeout(async () => {
       try {
         const response = await fetch("api/reviews/contacts", {
@@ -273,7 +273,7 @@ $("#refund-selected").onclick = () => applySelection("refund");
         const result = await response.json();
         if (!request.signal.aborted) showMatches(result, names.join("\n"), exact);
       } catch {
-        if (!request.signal.aborted) preview.textContent = "预览失败，请检查本地服务。";
+        if (!request.signal.aborted) preview.textContent = tr("预览失败，请检查本地服务。");
       }
     }, delay);
   }
@@ -288,7 +288,7 @@ $("#refund-selected").onclick = () => applySelection("refund");
     broader.checked = false;
     status.textContent = $("#preview-sum").textContent = "";
     $("#preview-detail").hidden = true;
-    preview.textContent = "正在读取本机名单…";
+    preview.textContent = tr("正在读取本机名单…");
     busy(true);
     dialog.showModal();
     dialog.scrollTop = 0;
@@ -301,7 +301,7 @@ $("#refund-selected").onclick = () => applySelection("refund");
       if (id !== session) return;
       merchantNames.value = config?.merchants || "";
       saveMerchants.disabled = !config;
-      if (!config) merchantStatus.textContent = "商户名单暂不可用。";
+      if (!config) merchantStatus.textContent = tr("商户名单暂不可用。");
       for (const group of groups) group.names = split(lists[group.key]);
       if (party) {
         const found = groups.find(g => g.names.some(n => n.toLowerCase() === party.toLowerCase()));
@@ -313,7 +313,7 @@ $("#refund-selected").onclick = () => applySelection("refund");
       groups[scope.value === "contacts" ? 1 : 0].input.focus({preventScroll: true});
       update(0);
     } catch {
-      if (id === session) preview.textContent = "无法读取本机名单，请检查配置文件与本地服务。";
+      if (id === session) preview.textContent = tr("无法读取本机名单，请检查配置文件与本地服务。");
       return;
     }
     try {
@@ -324,7 +324,7 @@ $("#refund-selected").onclick = () => applySelection("refund");
       suggestions = result;
       renderEditor();
     } catch {
-      if (id === session) $("#suggestions").textContent = "建议暂不可用，仍可手动添加。";
+      if (id === session) $("#suggestions").textContent = tr("建议暂不可用，仍可手动添加。");
     }
   }
 
@@ -332,7 +332,7 @@ $("#refund-selected").onclick = () => applySelection("refund");
     saving = true;
     busy(true);
     $("#close-lists").disabled = true;
-    status.textContent = "正在保存名单…";
+    status.textContent = tr("正在保存名单…");
     try {
       const lists = Object.fromEntries(groups.map(g => [g.key, values(g).join("\n")]));
       const response = await fetch(settings, {method: "POST", headers, body: JSON.stringify(lists)});
@@ -343,10 +343,10 @@ $("#refund-selected").onclick = () => applySelection("refund");
       } else {
         for (const g of groups) { g.names = values(g); g.input.value = ""; }
         renderEditor();
-        status.textContent = "名单已保存到本机，报告未修改。";
+        status.textContent = tr("名单已保存到本机，报告未修改。");
       }
     } catch {
-      status.textContent = "名单保存失败，报告未修改。请检查本机写入权限。";
+      status.textContent = tr("名单保存失败，报告未修改。请检查本机写入权限。");
     } finally {
       saving = false;
       busy(false);
@@ -379,10 +379,10 @@ $("#refund-selected").onclick = () => applySelection("refund");
   apply.onclick = () => {
     const decision = selection;
     if (!decision) return;
-    confirmBatch("确认应用互转名单？", preview.textContent + "。" + $("#preview-sum").textContent,
-      (decision.exact ? "按交易对方全名匹配。" : "包含对方或摘要部分匹配，请仔细核实。") +
-      "将保存名单，把整份报告中所有预览页的待处理收支改为内部转账。已转账记录不变。",
-      "确认处理 " + decision.expected + " 笔", () => persist(decision));
+    confirmBatch(tr("确认应用互转名单？"), preview.textContent + tr("。") + $("#preview-sum").textContent,
+      (decision.exact ? tr("按交易对方全名匹配。") : tr("包含对方或摘要部分匹配，请仔细核实。")) +
+      tr("将保存名单，把整份报告中所有预览页的待处理收支改为内部转账。已转账记录不变。"),
+      tr("确认处理 ") + itemCount(decision.expected), () => persist(decision));
   };
   $("#close-lists").onclick = () => dialog.close();
   dialog.oncancel = event => { if (saving) event.preventDefault(); };

@@ -566,3 +566,18 @@ dialog::backdrop { background: #13233b66 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none }
 }
+
+#language-settings { color: var(--blue); padding: 0 8px }
+#ui-settings-dialog label { display: block; font-weight: 600; margin: 20px 0 6px }
+#ui-language { width: 100%; padding: 0 12px; border: 1px solid #93a4bc }
+#ui-settings-help, #ui-settings-status { color: var(--muted); margin: 12px 0; font-size: .9rem }
+#ui-settings-dialog .actions { flex-wrap: wrap; margin-top: 20px }
+#ui-settings-dialog .primary { width: auto }
+.bar { height: auto; min-height: 72px; padding-block: 8px; flex-wrap: wrap; gap: 8px 16px }
+:lang(en) .actions { flex-wrap: wrap }
+:lang(en) .actions button { white-space: normal }
+@media (max-width: 780px) {
+  .bar { min-height: 62px; gap: 4px 8px }
+  .bar .local { display: none }
+  .bar #export, #language-settings { padding-inline: 6px }
+}

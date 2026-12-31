@@ -60,6 +60,7 @@ func serve(path string, port int, out io.Writer) error {
 			})
 		}
 		registerTransferLists(mux, root)
+		registerUISettings(mux, root)
 		registerAudit(mux, root)
 		mux.Handle("/", handler)
 		return review.LocalOnly(host, mux)

@@ -43,7 +43,7 @@ func TestLocalMerchantLifecycle(t *testing.T) {
 		t.Fatal("account labels", err)
 	}
 	item := p.Items[1]
-	if text := offsetText(item); !strings.Contains(text, "主号") || !strings.Contains(text, "经营卡") || !strings.Contains(text, "+1.00") || !strings.Contains(text, "100.00") || !strings.Contains(text, "101.00") {
+	if text := (&surface{}).offsetText(item); !strings.Contains(text, "主号") || !strings.Contains(text, "经营卡") || !strings.Contains(text, "+1.00") || !strings.Contains(text, "100.00") || !strings.Contains(text, "101.00") {
 		t.Fatal("preview")
 	}
 	h := item.Offset

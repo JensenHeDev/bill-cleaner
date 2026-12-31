@@ -64,6 +64,7 @@ func newDesktop(host, root string, stop context.CancelFunc) http.Handler {
 	app := &desktopApp{host: host, root: root}
 	mux := http.NewServeMux()
 	review.RegisterHome(mux)
+	registerUISettings(mux, root)
 	registerTransferLists(mux, root)
 	registerAudit(mux, root)
 	mux.HandleFunc("GET /api/history", app.history)

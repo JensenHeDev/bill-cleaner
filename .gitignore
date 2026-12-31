@@ -19,6 +19,8 @@ tmp/
 *.qfx
 *.qif
 *.jsonl
+ui-settings.json
+audit-rules.json
 transfer-lists.json
 merchant-aliases.json
 *.ndjson
